@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Génère le site Projotirock dans le dossier dist/.
+
+Sources : le Google Sheet publié (ou data/*.csv à défaut) et le flux RSS de la chaîne.
+Aucune dépendance externe : python3 build.py
+"""
+import csv, io, json, re, shutil, sys, unicodedata, urllib.request, xml.etree.ElementTree as ET
+from collections import defaultdict
+from datetime import date
+from html import escape as esc
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+DIST = ROOT / "dist"
+CFG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+RAPPORT = []  # remarques affichées sur /rapport/ (page non indexée)
+
+
+# ---------- Lecture des données ----------
+
+def fetch(url, timeout=30):
+    req = urllib.request.Request(url, headers={"User-Agent": "projotirock-site-builder"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8")
+
+
+def read_csv(url_key, local):
+    url = CFG.get(url_key, "").strip()
+    if url:
+        try:
+            return list(csv.DictReader(io.StringIO(fetch(url))))
+        except Exception as e:  # le site se construit quand même avec la copie locale
+            RAPPORT.append(f"Google Sheet illisible ({url_key}) : {e}. Copie locale utilisée.")
+    return list(csv.DictReader(open(ROOT / local, encoding="utf-8")))
+
+
+def read_rss():
+    cid = CFG.get("id_chaine")
+    if not cid:
+        return []
+    try:
+        xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
+    except Exception as e:
+        RAPPORT.append(f"Flux RSS YouTube indisponible : {e}")
+        return []
+    ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    out = []
+    for en in ET.fromstring(xml).findall("a:entry", ns):
+        out.append({"id": en.findtext("yt:videoId", "", ns), "titre": en.findtext("a:title", "", ns),
+                    "date": en.findtext("a:published", "", ns)[:10]})
+    return out
+
+
+def col(row, *names):
+    for n in names:
+        if row.get(n, "").strip():
+            return row[n].strip()
+    return ""
+
+
+def video_id(row):
+    vid = col(row, "ID vidéo")
+    if not vid:
+        m = re.search(r"(?:v=|youtu\.be/|shorts/)([\w-]{11})", col(row, "Vidéo Projotirock"))
+        vid = m.group(1) if m else ""
+    return vid
+
+
+# ---------- Géolocalisation (hors ligne) ----------
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\bste\b", "sainte", s)
+    s = re.sub(r"\bst\b", "saint", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+PRIO = {"FR": 0, "BE": 1, "CH": 2, "CA": 3, "LU": 4, "MC": 4, "RE": 4, "PF": 4, "GP": 4, "MQ": 4, "GF": 4, "NC": 4}
+CITIES = {}
+for r in csv.DictReader(open(ROOT / "data/villes.csv", encoding="utf-8")):
+    k, p = norm(r["nom"]), PRIO.get(r["pays"], 9)
+    if k not in CITIES or p < CITIES[k][0]:
+        CITIES[k] = (p, float(r["lat"]), float(r["lon"]), r["pays"])
+
+# Noms écrits autrement dans les titres -> nom de la base, ou coordonnées directes
+ALIAS = {
+    "montreal": (45.5088, -73.5878, "CA"), "quebec": (46.8139, -71.2080, "CA"), "sherbrook": "sherbrooke",
+    "montreuil": (48.8642, 2.4432, "FR"), "montreuil juigne": (47.5303, -0.6131, "FR"),
+    "chatillon sur loire": (47.5939, 2.7539, "FR"), "sainte mere l eglise": (49.4083, -1.3167, "FR"),
+    "peyrevelade": (45.7058, 2.0300, "FR"), "peyrelevade": (45.7058, 2.0300, "FR"),
+    "pont du gard": (43.9475, 4.5353, "FR"), "sion": (46.2331, 7.3606, "CH"), "geneve": (46.2044, 6.1432, "CH"),
+    "bruxelles": "brussels", "evian": "evian les bains", "hossegor": "soorts hossegor", "cherbourg": "cherbourg octeville",
+    "charleville meziere": "charleville mezieres", "clermont": "clermont ferrand", "grand bornan": "le grand bornand",
+    "varsovie": "warsaw", "anvers": "antwerpen", "ypres": "ieper", "montbelliard": "montbeliard", "le puy": "le puy en velay",
+    "paris 78": "paris", "ile de la reunion": "saint denis", "la reunion": "saint denis",
+}
+REGIONS = {
+    "ardeche": (44.75, 4.42, "FR"), "normandie": (49.12, 0.10, "FR"), "bretagne": (48.20, -2.93, "FR"),
+    "occitanie": (43.89, 2.20, "FR"), "pyrenees": (42.95, 0.60, "FR"), "pays basque": (43.30, -1.30, "FR"),
+    "paca": (43.93, 6.07, "FR"), "polynesie": (-17.55, -149.56, "PF"), "alpes": (45.50, 6.40, "FR"),
+    "hauts de france": (50.30, 2.80, "FR"), "nord": (50.50, 3.10, "FR"), "grand est": (48.70, 6.18, "FR"),
+    "franche comte": (47.10, 6.20, "FR"), "mayenne": (48.15, -0.65, "FR"), "gironde": (44.85, -0.58, "FR"),
+    "oise": (49.41, 2.42, "FR"), "belgique": (50.64, 4.67, "BE"), "suisse": (46.80, 8.23, "CH"),
+    "hainaut": (50.45, 3.95, "BE"), "guadeloupe": (16.25, -61.58, "GP"), "ile d yeu": (46.72, -2.35, "FR"),
+    "ontario": (44.0, -79.5, "CA"),
+}
+
+
+def geocode(ville):
+    """Renvoie (lat, lon, pays, précision) ou None."""
+    if not ville or "partout" in ville.lower():
+        return None
+    first = re.sub(r"\(.*?\)", "", ville.split("/")[0]).strip()
+    n = norm(first)
+    if n in REGIONS:
+        return (*REGIONS[n], "région")
+    a = ALIAS.get(n, n)
+    if isinstance(a, tuple):
+        return (*a, "ville")
+    if a in CITIES:
+        _, lat, lon, cc = CITIES[a]
+        return lat, lon, cc, "ville"
+    return None
+
+
+# ---------- Préparation ----------
+
+def famille(genre):
+    g = genre.lower()
+    if re.search(r"stoner|doom|sludge|grunge|desert|shoegaze", g): return "Stoner / Grunge"
+    if re.search(r"metal|deathcore|metalcore|death|black|thrash|djent|indus", g): return "Metal"
+    if re.search(r"punk|ska|hardcore|crossover|fritcore", g): return "Punk / Hardcore"
+    return "Rock" if g.strip() else "Non précisé"
+
+
+FAMS = ["Rock", "Metal", "Punk / Hardcore", "Stoner / Grunge"]
+FAMCLS = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner / Grunge": "stoner", "Non précisé": "autre"}
+
+
+def slugify(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "groupe"
+
+
+def city_label(v):
+    v = re.sub(r"\s*\(\d+\)\s*", "", v).strip()
+    return v[:1].upper() + v[1:]
+
+
+def prepare():
+    rows = read_csv("google_sheet_csv_groupes", "data/groupes.csv")
+    autres = read_csv("google_sheet_csv_autres", "data/autres.csv")
+    bands, missing_city = {}, set()
+    for rank, r in enumerate(rows):
+        name, vid = col(r, "Groupe"), video_id(r)
+        if not name or name == "?" or not vid:
+            continue
+        ville = city_label(col(r, "Ville"))
+        genre = col(r, "Genre (tel que dans le titre)", "Genre")
+        fam = col(r, "Famille")
+        fam = fam if fam in FAMS else famille(genre)
+        key = (norm(name), norm(ville))
+        b = bands.get(key)
+        if not b:
+            lat, lon = col(r, "Latitude"), col(r, "Longitude")
+            g = (float(lat.replace(",", ".")), float(lon.replace(",", ".")), col(r, "Pays") or "FR", "ville") if lat and lon else geocode(ville)
+            if ville and not g:
+                missing_city.add(ville)
+            b = bands[key] = {
+                "nom": name, "ville": ville, "genre": genre, "famille": fam, "rang": rank,
+                "statut": col(r, "Statut") or "Actif", "geo": g, "videos": [],
+                "liens": {k: col(r, k) for k in ["Chaîne YouTube du groupe", "Instagram", "Facebook", "Bandcamp", "Spotify / Deezer", "Site officiel"] if col(r, k)},
+            }
+        b["videos"].append({"id": vid, "titre": col(r, "Titre de la vidéo")})
+    # slugs uniques
+    used = set()
+    for b in sorted(bands.values(), key=lambda b: b["rang"]):
+        s = slugify(b["nom"])
+        if s in used:
+            s = f"{s}-{slugify(b['ville'])}"
+        while s in used:
+            s += "-2"
+        used.add(s)
+        b["slug"] = s
+    if missing_city:
+        RAPPORT.append("Villes introuvables (le groupe n'apparaît pas sur la carte ; ajoute Latitude/Longitude dans le tableur ou demande-moi un alias) : " + ", ".join(sorted(missing_city)))
+    nogeo = [b["nom"] for b in bands.values() if not b["ville"]]
+    if nogeo:
+        RAPPORT.append(f"{len(nogeo)} groupes sans ville : " + ", ".join(sorted(nogeo)))
+    return list(bands.values()), autres
+
+
+# ---------- Gabarits ----------
+
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/a-propos/", "À propos")]
+
+
+def base_url():
+    d = CFG.get("domaine", "").strip()
+    return f"https://{d}" if d else ""
+
+
+def page(path, title, desc, body, head="", scripts=""):
+    nav = "".join(f'<a href="{h}"{" aria-current=page" if (h == "/" and path == "/") or (h != "/" and path.startswith(h)) else ""}>{t}</a>' for h, t in NAV)
+    canon = f'<link rel="canonical" href="{base_url()}{path}">' if base_url() else ""
+    full = title if title.startswith("Projotirock") else f"{title} | Projotirock"
+    return f"""<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(full)}</title><meta name="description" content="{esc(desc)}">
+<meta property="og:title" content="{esc(full)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
+{canon}
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+{head}
+</head><body>
+<header class="top"><div class="wrap">
+<a class="logo" href="/">PROJO<span>TI</span>ROCK</a>
+<nav>{nav}</nav>
+</div></header>
+<main>{body}</main>
+<footer class="foot"><div class="wrap">
+<p><b>Projotirock</b> : un coup de projo sur les groupes de rock, metal et punk de la scène française et francophone.</p>
+<p><a href="{esc(CFG['url_chaine'])}">La chaîne YouTube</a> · <a href="/a-propos/#proposer">Proposer un groupe</a> · <a href="/mentions-legales/">Mentions légales</a></p>
+</div></footer>
+<script src="/assets/video.js" defer></script>
+{scripts}
+</body></html>"""
+
+
+def video_card(vid, titre, big=False):
+    t = esc(titre)
+    return (f'<div class="yt{" big" if big else ""}" data-id="{esc(vid)}" data-title="{t}">'
+            f'<img src="https://i.ytimg.com/vi/{esc(vid)}/hqdefault.jpg" alt="" loading="lazy">'
+            f'<button aria-label="Lire la vidéo : {t}"><svg viewBox="0 0 68 48"><path d="M66.5 7.7A8.5 8.5 0 0 0 60.5 1.7C55.2.3 34 .3 34 .3S12.8.3 7.5 1.7A8.5 8.5 0 0 0 1.5 7.7C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z"/><path d="M45 24 27 14v20" fill="#fff"/></svg></button></div>')
+
+
+def band_li(b):
+    return (f'<li><a href="/groupes/{b["slug"]}/"><i class="f {FAMCLS[b["famille"]]}"></i><b>{esc(b["nom"])}</b>'
+            f'<span>{esc(b["ville"] or "Ville à préciser")}{" · " + esc(b["genre"]) if b["genre"] else ""}</span></a></li>')
+
+
+LINK_LABELS = {"Chaîne YouTube du groupe": "YouTube", "Instagram": "Instagram", "Facebook": "Facebook",
+               "Bandcamp": "Bandcamp", "Spotify / Deezer": "Écouter", "Site officiel": "Site officiel"}
+
+
+def write(path, html):
+    p = DIST / path.strip("/") / "index.html" if not path.endswith(".html") else DIST / path.strip("/")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(html, encoding="utf-8")
+
+
+# ---------- Génération ----------
+
+def build():
+    bands, autres = prepare()
+    rss = read_rss()
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    shutil.copytree(ROOT / "assets", DIST / "assets")
+    by_city = defaultdict(list)
+    for b in bands:
+        if b["ville"]:
+            by_city[b["ville"]].append(b)
+    city_slug = {c: slugify(c) for c in by_city}
+    known = {v["id"] for b in bands for v in b["videos"]} | {col(a, "ID vidéo") for a in autres}
+    nouveaux = [v for v in rss if v["id"] not in known]
+    if nouveaux:
+        RAPPORT.append("Vidéos récentes pas encore dans le tableur : " + " ; ".join(f'{v["titre"]} ({v["id"]})' for v in nouveaux))
+
+    # Données de la carte
+    data = [{"n": b["nom"], "s": b["slug"], "v": b["ville"], "g": b["genre"], "f": FAMCLS[b["famille"]],
+             "la": round(b["geo"][0], 4), "lo": round(b["geo"][1], 4)} for b in sorted(bands, key=lambda b: b["rang"]) if b["geo"]]
+    (DIST / "assets/groupes.json").write_text("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in data) + "\n]", encoding="utf-8")
+
+    nb_videos = sum(len(b["videos"]) for b in bands)
+    fests = [a for a in autres if col(a, "Type") == "festivals"]
+    recent = sorted(bands, key=lambda b: b["rang"])[:8]
+    rss_titles = {v["id"]: v for v in rss}
+
+    # Accueil
+    chips = "".join(f'<button class="chip" data-f="{FAMCLS[f]}"><i class="f {FAMCLS[f]}"></i>{f}</button>' for f in FAMS)
+    home = f"""
+<section class="hero band"><div class="wrap">
+<div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
+<p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p></div>
+<dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Vidéos</dt><dd>{nb_videos + len(autres)}</dd></div></dl>
+</div></section>
+<section class="band mapzone"><div class="wrap mapgrid">
+<div class="mapcol"><div id="map" aria-label="Carte des groupes"></div></div>
+<aside class="panel">
+<input id="q" type="search" placeholder="Groupe, ville ou genre…" autocomplete="off" aria-label="Rechercher">
+<div class="chips" id="fams">{chips}</div>
+<div class="selhead"><h2 id="selT">Toute la scène</h2><button id="reset" hidden>Tout afficher</button></div>
+<ol class="blist" id="list"><li class="muted">Chargement…</li></ol>
+<button class="chip more" id="more" hidden>Afficher plus</button>
+</aside></div></section>
+<section class="band alt"><div class="wrap">
+<h2 class="sec">Dernières découvertes</h2>
+<div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["ville"])}{" · " + esc(rss_titles[b["videos"][0]["id"]]["date"][8:10] + "/" + rss_titles[b["videos"][0]["id"]]["date"][5:7] + "/" + rss_titles[b["videos"][0]["id"]]["date"][:4]) if b["videos"][0]["id"] in rss_titles else ""}</span></a></article>' for b in recent)}</div>
+</div></section>"""
+    head = ('<link rel="stylesheet" href="/assets/leaflet/leaflet.css">')
+    scripts = ('<script src="/assets/leaflet/leaflet.js"></script>'
+               '<script src="/assets/carte.js"></script>')
+    write("/", page("/", "Projotirock · La carte de la scène rock, metal et punk française",
+                    "La carte des groupes de rock, metal et punk français et francophones présentés sur la chaîne YouTube Projotirock.",
+                    home, head, scripts))
+
+    # Fiches groupes
+    for b in bands:
+        near = [o for o in by_city.get(b["ville"], []) if o is not b][:12]
+        liens = "".join(f'<a class="chip" href="{esc(u)}" rel="noopener">{LINK_LABELS[k]}</a>' for k, u in b["liens"].items() if u.startswith("http"))
+        vids = "".join(video_card(v["id"], v["titre"], big=(i == 0)) + f'<p class="vt">{esc(v["titre"])}</p>' for i, v in enumerate(b["videos"]))
+        statut = f'<span class="tag">{esc(b["statut"])}</span>' if b["statut"] not in ("", "Actif") else ""
+        ville_html = f'<a href="/villes/{city_slug[b["ville"]]}/">{esc(b["ville"])}</a>' if b["ville"] else "Ville à préciser"
+        body = f"""
+<section class="band"><div class="wrap fiche">
+<div class="fmain">{vids}</div>
+<aside class="fside">
+<p class="crumb"><a href="/groupes/">Groupes</a> / {esc(b["famille"])}</p>
+<h1>{esc(b["nom"])}</h1>
+<dl class="facts"><div><dt>Ville</dt><dd>{ville_html}</dd></div><div><dt>Genre</dt><dd><i class="f {FAMCLS[b["famille"]]}"></i>{esc(b["genre"] or b["famille"])}</dd></div></dl>
+{statut}
+{f'<div class="chips links">{liens}</div>' if liens else ''}
+{f'<h2 class="sec small">Aussi à {esc(b["ville"])}</h2><ul class="blist">{"".join(band_li(o) for o in near)}</ul>' if near else ''}
+</aside></div></section>"""
+        desc = f'{b["nom"]}, groupe de {(b["genre"] or b["famille"]).lower()}{" de " + b["ville"] if b["ville"] else ""}, présenté sur Projotirock.'
+        write(f'/groupes/{b["slug"]}/', page(f'/groupes/{b["slug"]}/', f'{b["nom"]} ({b["ville"]})' if b["ville"] else b["nom"], desc, body))
+
+    # Liste A-Z
+    letters = defaultdict(list)
+    for b in sorted(bands, key=lambda b: norm(b["nom"])):
+        l = norm(b["nom"])[:1].upper()
+        letters[l if l.isalpha() else "#"].append(b)
+    az = "".join(f'<a href="#l-{l}">{l}</a>' for l in sorted(letters))
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Tous les groupes <small>{len(bands)}</small></h1>
+<nav class="az">{az}</nav>
+{''.join(f'<h2 class="letter" id="l-{l}">{l}</h2><ul class="blist cols">{"".join(band_li(b) for b in letters[l])}</ul>' for l in sorted(letters))}
+</div></section>"""
+    write("/groupes/", page("/groupes/", "Tous les groupes", "Tous les groupes de rock, metal et punk présentés sur Projotirock, de A à Z.", body))
+
+    # Villes
+    cities_sorted = sorted(by_city.items(), key=lambda kv: (-len(kv[1]), norm(kv[0])))
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Les villes <small>{len(by_city)}</small></h1>
+<ul class="cities">{''.join(f'<li><a href="/villes/{city_slug[c]}/"><b>{esc(c)}</b><span>{len(bs)}</span></a></li>' for c, bs in cities_sorted)}</ul>
+</div></section>"""
+    write("/villes/", page("/villes/", "Les villes", "La scène rock, metal et punk ville par ville.", body))
+    for c, bs in by_city.items():
+        bs = sorted(bs, key=lambda b: b["rang"])
+        body = f"""<section class="band"><div class="wrap">
+<p class="crumb"><a href="/villes/">Villes</a></p>
+<h1 class="ptitle">La scène de {esc(c)} <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
+<div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["genre"])}</span></a></article>' for b in bs)}</div>
+</div></section>"""
+        write(f"/villes/{city_slug[c]}/", page(f"/villes/{city_slug[c]}/", f"Groupes de rock, metal et punk de {c}",
+                                                f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
+
+    # Festivals
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Festivals <small>{len(fests)} vidéos</small></h1>
+<p class="lead">Chaque semaine de la saison, une sélection de festivals rock, metal et punk en France et autour.</p>
+<div class="grid3">{''.join(f'<article class="card">{video_card(col(a, "ID vidéo"), col(a, "Titre"))}<p>{esc(col(a, "Titre"))}</p></article>' for a in fests)}</div>
+</div></section>"""
+    write("/festivals/", page("/festivals/", "Festivals rock, metal et punk", "La sélection de festivals rock, metal et punk de Projotirock.", body))
+
+    # À propos
+    form = CFG.get("formulaire_proposer_groupe", "").strip()
+    propose = (f'<p><a class="btn" href="{esc(form)}" rel="noopener">Proposer un groupe</a></p>' if form else
+               f'<p>Écris-moi en commentaire ou en message sur <a href="{esc(CFG["url_chaine"])}">la chaîne YouTube</a>.</p>')
+    body = f"""<section class="band"><div class="wrap prose">
+<h1 class="ptitle">À propos</h1>
+<p class="lead">Projotirock, c'est un coup de projo sur des groupes de rock français qui n'ont pas pignon sur rue.</p>
+<p>Depuis des années, la chaîne présente des groupes de la scène française et francophone : rock, metal, punk, stoner, et tout ce qui fait du bruit entre les deux. Ce site rassemble toutes ces vidéos sur une carte pour découvrir la scène près de chez soi.</p>
+<h2 id="proposer">Proposer un groupe</h2>
+<p>Ton groupe, ou un groupe que tu aimes, mérite un coup de projo ?</p>
+{propose}
+<h2>Une erreur sur une fiche ?</h2>
+<p>Ville, genre ou lien à corriger, groupe séparé : signale-le de la même façon et la fiche sera mise à jour.</p>
+</div></section>"""
+    write("/a-propos/", page("/a-propos/", "À propos", "Projotirock présente les groupes de la scène rock, metal et punk française et francophone.", body))
+
+    # Mentions légales
+    ed = esc(CFG.get("editeur_nom") or "à compléter dans config.json")
+    ct = esc(CFG.get("editeur_contact") or "à compléter dans config.json")
+    body = f"""<section class="band"><div class="wrap prose">
+<h1 class="ptitle">Mentions légales</h1>
+<h2>Éditeur</h2><p>{ed}<br>Contact : {ct}</p>
+<h2>Hébergement</h2><p>{esc(CFG["hebergeur"])}</p>
+<h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. Le site lui-même ne dépose aucun cookie et n'utilise aucun outil de mesure d'audience.</p>
+<h2>Fond de carte</h2><p>© contributeurs OpenStreetMap, © CARTO.</p>
+<h2>Droits</h2><p>Les noms, visuels et musiques des groupes appartiennent à leurs auteurs. Un groupe qui souhaite modifier ou retirer sa fiche peut le demander via la page <a href="/a-propos/">À propos</a>.</p>
+</div></section>"""
+    write("/mentions-legales/", page("/mentions-legales/", "Mentions légales", "Mentions légales du site Projotirock.", body))
+
+    # Rapport (non indexé)
+    items = "".join(f"<li>{esc(r)}</li>" for r in RAPPORT) or "<li>Rien à signaler.</li>"
+    write("/rapport/", page("/rapport/", "Rapport de mise à jour", "Rapport interne.",
+                            f'<section class="band"><div class="wrap prose"><h1 class="ptitle">Rapport de mise à jour</h1><p>Généré le {date.today():%d/%m/%Y}.</p><ul>{items}</ul></div></section>',
+                            '<meta name="robots" content="noindex">'))
+
+    # 404, sitemap, robots, CNAME
+    (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
+        '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
+    if base_url():
+        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                          + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
+        (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
+        (DIST / "CNAME").write_text(CFG["domaine"].strip() + "\n", encoding="utf-8")
+    print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(fests)} festivals, {len(rss)} vidéos RSS.")
+    for r in RAPPORT:
+        print(" -", r[:300])
+
+
+if __name__ == "__main__":
+    build()
