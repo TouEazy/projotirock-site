@@ -28,7 +28,11 @@ def read_csv(url_key, local):
     url = CFG.get(url_key, "").strip()
     if url:
         try:
-            return list(csv.DictReader(io.StringIO(fetch(url))))
+            rows = list(csv.DictReader(io.StringIO(fetch(url))))
+            # garde-fou : un lien cassé ou dépublié ne doit pas vider le site
+            if not rows or not any(k in rows[0] for k in ("Groupe", "Type")):
+                raise ValueError("contenu inattendu (onglet dépublié ou colonnes renommées ?)")
+            return rows
         except Exception as e:  # le site se construit quand même avec la copie locale
             RAPPORT.append(f"Google Sheet illisible ({url_key}) : {e}. Copie locale utilisée.")
     return list(csv.DictReader(open(ROOT / local, encoding="utf-8")))
