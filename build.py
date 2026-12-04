@@ -127,6 +127,29 @@ def geocode(ville):
     return None
 
 
+# ---------- Départements (pour filtrer la carte par département) ----------
+
+BASEMAP = json.loads((ROOT / "assets/fond-carte.json").read_text(encoding="utf-8"))
+DEPTS = [(f["properties"]["c"], f["properties"]["n"], f["geometry"]) for f in BASEMAP["features"] if f["properties"]["k"] == "d"]
+
+
+def _in_ring(x, y, ring):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def departement(lat, lon):
+    for code, nom, g in DEPTS:
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        for p in polys:
+            if _in_ring(lon, lat, p[0]) and not any(_in_ring(lon, lat, h) for h in p[1:]):
+                return code, nom
+    return None
+
+
 # ---------- Préparation ----------
 
 def famille(genre):
@@ -176,6 +199,12 @@ def prepare():
                 "liens": {k: col(r, k) for k in ["Chaîne YouTube du groupe", "Instagram", "Facebook", "Bandcamp", "Spotify / Deezer", "Site officiel"] if col(r, k)},
             }
         b["videos"].append({"id": vid, "titre": col(r, "Titre de la vidéo")})
+    for b in bands.values():
+        b["dep"] = None
+        if b["geo"] and b["geo"][3] == "ville":
+            b["dep"] = departement(b["geo"][0], b["geo"][1])
+        elif b["geo"]:  # « Ardèche », « Gironde »… : la région citée est un département
+            b["dep"] = next(((c, n) for c, n, _ in DEPTS if norm(n) == norm(b["ville"])), None)
     # slugs uniques
     used = set()
     for b in sorted(bands.values(), key=lambda b: b["rang"]):
@@ -196,7 +225,7 @@ def prepare():
 
 # ---------- Gabarits ----------
 
-NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/a-propos/", "À propos")]
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/a-propos/", "À propos")]
 
 
 def base_url():
@@ -270,17 +299,17 @@ def build():
             by_city[b["ville"]].append(b)
     city_slug = {c: slugify(c) for c in by_city}
     known = {v["id"] for b in bands for v in b["videos"]} | {col(a, "ID vidéo") for a in autres}
-    nouveaux = [v for v in rss if v["id"] not in known]
+    nouveaux = [v for v in rss if v["id"] not in known and not re.search(r"festi|week.?end", v["titre"], re.I)]
     if nouveaux:
         RAPPORT.append("Vidéos récentes pas encore dans le tableur : " + " ; ".join(f'{v["titre"]} ({v["id"]})' for v in nouveaux))
 
     # Données de la carte
     data = [{"n": b["nom"], "s": b["slug"], "v": b["ville"], "g": b["genre"], "f": FAMCLS[b["famille"]],
-             "la": round(b["geo"][0], 4), "lo": round(b["geo"][1], 4)} for b in sorted(bands, key=lambda b: b["rang"]) if b["geo"]]
+             "la": round(b["geo"][0], 4), "lo": round(b["geo"][1], 4), **({"d": b["dep"][0]} if b["dep"] else {})}
+            for b in sorted(bands, key=lambda b: b["rang"]) if b["geo"]]
     (DIST / "assets/groupes.json").write_text("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in data) + "\n]", encoding="utf-8")
 
     nb_videos = sum(len(b["videos"]) for b in bands)
-    fests = [a for a in autres if col(a, "Type") == "festivals"]
     recent = sorted(bands, key=lambda b: b["rang"])[:8]
     rss_titles = {v["id"]: v for v in rss}
 
@@ -290,16 +319,18 @@ def build():
 <section class="hero band"><div class="wrap">
 <div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
 <p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p></div>
-<dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Vidéos</dt><dd>{nb_videos + len(autres)}</dd></div></dl>
+<dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
 </div></section>
 <section class="band mapzone"><div class="wrap mapgrid">
 <div class="mapcol"><div id="map" aria-label="Carte des groupes"></div></div>
 <aside class="panel">
 <input id="q" type="search" placeholder="Groupe, ville ou genre…" autocomplete="off" aria-label="Rechercher">
 <div class="chips" id="fams">{chips}</div>
+<p class="hint">Clique sur un point pour une ville, ou sur un département pour toute sa scène.</p>
 <div class="selhead"><h2 id="selT">Toute la scène</h2><button id="reset" hidden>Tout afficher</button></div>
 <ol class="blist" id="list"><li class="muted">Chargement…</li></ol>
 <button class="chip more" id="more" hidden>Afficher plus</button>
+<div class="away" id="away"></div>
 </aside></div></section>
 <section class="band alt"><div class="wrap">
 <h2 class="sec">Dernières découvertes</h2>
@@ -338,13 +369,17 @@ def build():
     for b in sorted(bands, key=lambda b: norm(b["nom"])):
         l = norm(b["nom"])[:1].upper()
         letters[l if l.isalpha() else "#"].append(b)
-    az = "".join(f'<a href="#l-{l}">{l}</a>' for l in sorted(letters))
+    order = sorted(letters, key=lambda l: (l == "#", l))
+    az = "".join(f'<a href="#{l if l != "#" else "chiffres"}" data-l="{l}">{l if l != "#" else "0-9"}</a>' for l in order)
     body = f"""<section class="band"><div class="wrap">
 <h1 class="ptitle">Tous les groupes <small>{len(bands)}</small></h1>
-<nav class="az">{az}</nav>
-{''.join(f'<h2 class="letter" id="l-{l}">{l}</h2><ul class="blist cols">{"".join(band_li(b) for b in letters[l])}</ul>' for l in sorted(letters))}
+<div class="azbar"><nav class="az" id="az">{az}</nav>
+<input id="azq" type="search" placeholder="Chercher un groupe…" autocomplete="off" aria-label="Chercher un groupe"></div>
+<p class="muted" id="azcount" aria-live="polite"></p>
+{''.join(f'<section class="azsec" data-l="{l}"><h2 class="letter">{l if l != "#" else "0-9"}</h2><ul class="blist cols">{"".join(band_li(b) for b in letters[l])}</ul></section>' for l in order)}
 </div></section>"""
-    write("/groupes/", page("/groupes/", "Tous les groupes", "Tous les groupes de rock, metal et punk présentés sur Projotirock, de A à Z.", body))
+    write("/groupes/", page("/groupes/", "Tous les groupes", "Tous les groupes de rock, metal et punk présentés sur Projotirock, de A à Z.", body,
+                            scripts='<script src="/assets/groupes.js"></script>'))
 
     # Villes
     cities_sorted = sorted(by_city.items(), key=lambda kv: (-len(kv[1]), norm(kv[0])))
@@ -362,14 +397,6 @@ def build():
 </div></section>"""
         write(f"/villes/{city_slug[c]}/", page(f"/villes/{city_slug[c]}/", f"Groupes de rock, metal et punk de {c}",
                                                 f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
-
-    # Festivals
-    body = f"""<section class="band"><div class="wrap">
-<h1 class="ptitle">Festivals <small>{len(fests)} vidéos</small></h1>
-<p class="lead">Chaque semaine de la saison, une sélection de festivals rock, metal et punk en France et autour.</p>
-<div class="grid3">{''.join(f'<article class="card">{video_card(col(a, "ID vidéo"), col(a, "Titre"))}<p>{esc(col(a, "Titre"))}</p></article>' for a in fests)}</div>
-</div></section>"""
-    write("/festivals/", page("/festivals/", "Festivals rock, metal et punk", "La sélection de festivals rock, metal et punk de Projotirock.", body))
 
     # À propos
     form = CFG.get("formulaire_proposer_groupe", "").strip()
@@ -395,7 +422,7 @@ def build():
 <h2>Éditeur</h2><p>{ed}<br>Contact : {ct}</p>
 <h2>Hébergement</h2><p>{esc(CFG["hebergeur"])}</p>
 <h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. Le site lui-même ne dépose aucun cookie et n'utilise aucun outil de mesure d'audience.</p>
-<h2>Fond de carte</h2><p>© contributeurs OpenStreetMap, © CARTO.</p>
+<h2>Fond de carte</h2><p>Contours des départements : IGN / INSEE, Licence Ouverte (via france-geojson). Pays : Natural Earth, domaine public.</p>
 <h2>Droits</h2><p>Les noms, visuels et musiques des groupes appartiennent à leurs auteurs. Un groupe qui souhaite modifier ou retirer sa fiche peut le demander via la page <a href="/a-propos/">À propos</a>.</p>
 </div></section>"""
     write("/mentions-legales/", page("/mentions-legales/", "Mentions légales", "Mentions légales du site Projotirock.", body))
@@ -410,12 +437,12 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/villes/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
         (DIST / "CNAME").write_text(CFG["domaine"].strip() + "\n", encoding="utf-8")
-    print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(fests)} festivals, {len(rss)} vidéos RSS.")
+    print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(rss)} vidéos RSS.")
     for r in RAPPORT:
         print(" -", r[:300])
 
