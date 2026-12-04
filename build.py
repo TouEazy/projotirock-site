@@ -55,6 +55,19 @@ def read_rss():
     return out
 
 
+def iso_date(v):
+    """Accepte 2026-12-12, 12/12/2026 ou 12/12/26 (format de Google Sheets en français)."""
+    v = v.strip()
+    m = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})", v)
+    if m:
+        return f"{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}"
+    m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{2,4})$", v)
+    if m:
+        y = m[3] if len(m[3]) == 4 else "20" + m[3]
+        return f"{y}-{int(m[2]):02d}-{int(m[1]):02d}"
+    return ""
+
+
 def col(row, *names):
     for n in names:
         if row.get(n, "").strip():
@@ -81,10 +94,13 @@ def norm(s):
 
 PRIO = {"FR": 0, "BE": 1, "CH": 2, "CA": 3, "LU": 4, "MC": 4, "RE": 4, "PF": 4, "GP": 4, "MQ": 4, "GF": 4, "NC": 4}
 CITIES = {}
+FR_CITIES = {}  # toutes les communes homonymes, pour départager avec le département
 for r in csv.DictReader(open(ROOT / "data/villes.csv", encoding="utf-8")):
     k, p = norm(r["nom"]), PRIO.get(r["pays"], 9)
     if k not in CITIES or p < CITIES[k][0]:
         CITIES[k] = (p, float(r["lat"]), float(r["lon"]), r["pays"])
+    if r["pays"] == "FR":
+        FR_CITIES.setdefault(k, []).append((float(r["lat"]), float(r["lon"])))
 
 # Noms écrits autrement dans les titres -> nom de la base, ou coordonnées directes
 ALIAS = {
@@ -148,6 +164,32 @@ def departement(lat, lon):
             if _in_ring(lon, lat, p[0]) and not any(_in_ring(lon, lat, h) for h in p[1:]):
                 return code, nom
     return None
+
+
+DEP_CENTER = {}
+for _c, _n, _g in DEPTS:
+    _pts = [pt for poly in ([_g["coordinates"]] if _g["type"] == "Polygon" else _g["coordinates"]) for pt in poly[0]]
+    DEP_CENTER[_c] = (sum(p[1] for p in _pts) / len(_pts), sum(p[0] for p in _pts) / len(_pts))
+
+
+def geocode_fest(ville, dpt):
+    """Commune + département -> (lat, lon, précision). Essaie aussi les débuts de nom (« Paris l'empreinte » -> Paris)."""
+    dpt = dpt.strip().zfill(2) if dpt.strip().isdigit() else dpt.strip().upper()
+    words = norm(ville).split()
+    for i in range(len(words), 0, -1):
+        k = " ".join(words[:i])
+        k = ALIAS.get(k, k) if isinstance(ALIAS.get(k, k), str) else k
+        cands = FR_CITIES.get(k, [])
+        for lat, lon in cands:
+            d = departement(lat, lon)
+            if not dpt or (d and d[0] == dpt):
+                return lat, lon, "ville"
+        if cands and not dpt:
+            return (*cands[0], "ville")
+    if dpt in DEP_CENTER:
+        return (*DEP_CENTER[dpt], "département")
+    g = geocode(ville)
+    return (g[0], g[1], "ville") if g else None
 
 
 # ---------- Préparation ----------
@@ -225,7 +267,7 @@ def prepare():
 
 # ---------- Gabarits ----------
 
-NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/a-propos/", "À propos")]
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/a-propos/", "À propos")]
 
 
 def base_url():
@@ -398,6 +440,53 @@ def build():
         write(f"/villes/{city_slug[c]}/", page(f"/villes/{city_slug[c]}/", f"Groupes de rock, metal et punk de {c}",
                                                 f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
 
+    # Festivals
+    fests, nogeo_f = [], []
+    today = date.today().isoformat()
+    for r in read_csv("google_sheet_csv_festivals", "data/festivals.csv"):
+        nom = col(r, "Festival")
+        if not nom:
+            continue
+        g = geocode_fest(col(r, "Ville"), col(r, "Département"))
+        if not g:
+            nogeo_f.append(nom)
+        prochaine = iso_date(col(r, "Prochaine édition"))
+        prochaine = prochaine if prochaine >= today else ""
+        site = col(r, "Site ou page Facebook")
+        statut = col(r, "Statut") or "À vérifier"
+        fests.append({k: v for k, v in {
+            "n": nom, "v": col(r, "Ville"), "d": col(r, "Département").zfill(2) if col(r, "Département").isdigit() else col(r, "Département"),
+            "m": col(r, "Mois habituel").lower(), "p": prochaine, "l": iso_date(col(r, "Dernière édition vue")), "y": col(r, "Années vues"),
+            "s": statut, "st": col(r, "Styles"), "u": site if site.startswith("http") else "",
+            "la": round(g[0], 4) if g else None, "lo": round(g[1], 4) if g else None}.items() if v not in ("", None)})
+    if nogeo_f:
+        RAPPORT.append("Festivals impossibles à placer sur la carte (ville ou département à préciser) : " + ", ".join(nogeo_f))
+    (DIST / "assets/festivals.json").write_text("[\n" + ",\n".join(json.dumps(f, ensure_ascii=False) for f in fests) + "\n]", encoding="utf-8")
+    actifs = sum(1 for f in fests if f["s"] == "Actif")
+    months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    mchips = "".join(f'<button class="chip" data-m="{m}">{m.capitalize()}</button>' for m in months)
+    body = f"""
+<section class="hero band"><div class="wrap">
+<div><h1>Les festivals<br><span>rock, metal &amp; punk</span></h1>
+<p class="lead">L'annuaire des festivals repérés chaque semaine pour la chaîne, avec leur période habituelle. Clique sur un département pour voir ses festivals.</p></div>
+<dl class="figs"><div><dt>Festivals actifs</dt><dd>{actifs}</dd></div><div><dt>Au total</dt><dd>{len(fests)}</dd></div></dl>
+</div></section>
+<section class="band mapzone"><div class="wrap mapgrid">
+<div class="mapcol"><div id="map" aria-label="Carte des festivals"></div></div>
+<aside class="panel">
+<input id="q" type="search" placeholder="Festival, ville ou style…" autocomplete="off" aria-label="Rechercher">
+<div class="chips" id="stat"><button class="chip" data-s="Actif" aria-pressed="true">Actifs</button><button class="chip" data-s="" aria-pressed="false">Tous, y compris à vérifier</button></div>
+<div class="chips small" id="months">{mchips}</div>
+<div class="selhead"><h2 id="selT">Tous les festivals</h2><button id="reset" hidden>Tout afficher</button></div>
+<ol class="blist" id="list"><li class="muted">Chargement…</li></ol>
+<button class="chip more" id="more" hidden>Afficher plus</button>
+<p class="hint">« Actif » : festival vu en 2025 ou 2026. Une info manque ou a changé ? Signale-le via la page À propos.</p>
+</aside></div></section>"""
+    write("/festivals/", page("/festivals/", "Festivals rock, metal et punk en France",
+                              f"L'annuaire de {len(fests)} festivals rock, metal et punk en France, par département et par mois.",
+                              body, '<link rel="stylesheet" href="/assets/leaflet/leaflet.css">',
+                              '<script src="/assets/leaflet/leaflet.js"></script><script src="/assets/basemap.js"></script><script src="/assets/festivals.js"></script>'))
+
     # À propos
     form = CFG.get("formulaire_proposer_groupe", "").strip()
     propose = (f'<p><a class="btn" href="{esc(form)}" rel="noopener">Proposer un groupe</a></p>' if form else
@@ -437,7 +526,7 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/villes/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")

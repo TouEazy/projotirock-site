@@ -5,8 +5,9 @@
   "id_chaine": "UCE1mMGriry0Qlhu-K5oy4kw",
   "google_sheet_csv_groupes": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT94BlOwsoTlMZ2PfjkIn1ltz2jnvdkFBjx1zhj92YtqwvrKuc05XeNts_XWT-kpfY9RkXFRuhP3Hoz/pub?gid=1331117846&single=true&output=csv",
   "google_sheet_csv_autres": "",
-  "formulaire_proposer_groupe": "",
   "editeur_nom": "Projotirock",
   "editeur_contact": "projotirock@gmx.fr",
-  "hebergeur": "GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis"
+  "hebergeur": "GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",
+  "google_sheet_csv_festivals": "",
+  "formulaire_proposer_groupe": ""
 }

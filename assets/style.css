@@ -138,3 +138,15 @@ dd i.f{margin-right:8px}
 }
 @media (max-width:520px){.figs{gap:20px}.top nav{gap:2px 14px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Festivals */
+.chips.small .chip{min-height:32px;padding:4px 10px;font-size:13px}
+li.fest{padding:10px 0;border-bottom:1px solid var(--line)}
+.fcard{display:flex;flex-direction:column;gap:2px}
+.fcard .fn{font-weight:700;font-size:17px;color:var(--ink)}
+.fcard .fn a{text-decoration:none}
+.fcard .fn a:hover{color:var(--red)}
+.fcard .fm{color:var(--mute);font-size:14px;grid-column:auto}
+.fcard .next{color:var(--red)}
+.tagv{font-style:normal;font-size:12px;border:1px solid var(--mute);padding:0 6px;margin-left:6px}
+.leaflet-popup-content .fcard .fn{font-size:16px}
