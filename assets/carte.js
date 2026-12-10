@@ -2,7 +2,7 @@
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var norm = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
-  var FAM = {rock:'Rock', metal:'Metal', punk:'Punk / Hardcore', stoner:'Stoner / Doom', grunge:'Grunge', autre:'Autres'};
+  var FAM = {rock:'Rock', metal:'Metal', punk:'Punk / Hardcore', stoner:'Stoner', doom:'Doom', grunge:'Grunge', autre:'Autres'};
   var css = getComputedStyle(document.documentElement);
   var color = function (v) { return css.getPropertyValue('--' + v).trim(); };
   var $ = function (id) { return document.getElementById(id); };

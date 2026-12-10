@@ -1,11 +1,11 @@
 /* Projotirock — affiche de concert : papier, encre noire, rouge sérigraphie */
 :root{color-scheme:light dark;
   --bg:#efe8da;--bg2:#e4dbc9;--ink:#17130f;--mute:#5d544a;--line:#c9bea9;--red:#d42a1f;--red-ink:#fff;
-  --rock:#d42a1f;--metal:#24466e;--punk:#b97800;--stoner:#5f6f1f;--grunge:#7a3b69;--autre:#777;
+  --rock:#d42a1f;--metal:#24466e;--punk:#b97800;--stoner:#5f6f1f;--grunge:#7a3b69;--doom:#5a4632;--autre:#777;
   --sea:#cfdcdc;--land:#e9e1d1;--land2:#ddd5c4;--hover:#f6f0e4;--sel:#f3c9bf}
 @media (prefers-color-scheme:dark){:root{
   --bg:#15120f;--bg2:#211c17;--ink:#efe8da;--mute:#a89d8f;--line:#3a332b;--red:#ff5a45;--red-ink:#15120f;
-  --rock:#ff5a45;--metal:#7fa6dc;--punk:#f0b43c;--stoner:#a9bd52;--grunge:#d08cc0;--autre:#999;
+  --rock:#ff5a45;--metal:#7fa6dc;--punk:#f0b43c;--stoner:#a9bd52;--grunge:#d08cc0;--doom:#c4a27a;--autre:#999;
   --sea:#101417;--land:#2b251f;--land2:#1f1b17;--hover:#3a322a;--sel:#5a2a22}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -68,7 +68,7 @@ h1,h2,.ptitle,.sec{font-family:Anton,Impact,sans-serif;font-weight:400;text-tran
 
 /* Pastilles de famille */
 i.f{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--autre)}
-i.f.rock{background:var(--rock)}i.f.metal{background:var(--metal)}i.f.punk{background:var(--punk)}i.f.stoner{background:var(--stoner)}i.f.grunge{background:var(--grunge)}
+i.f.rock{background:var(--rock)}i.f.metal{background:var(--metal)}i.f.punk{background:var(--punk)}i.f.stoner{background:var(--stoner)}i.f.grunge{background:var(--grunge)}i.f.doom{background:var(--doom)}
 dd i.f{margin-right:8px}
 
 /* Listes de groupes */
