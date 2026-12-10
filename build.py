@@ -104,6 +104,8 @@ for r in csv.DictReader(open(ROOT / "data/villes.csv", encoding="utf-8")):
 
 # Noms écrits autrement dans les titres -> nom de la base, ou coordonnées directes
 ALIAS = {
+    "ai en provence": "aix en provence", "chaleville mezieres": "charleville mezieres", "dournenez": "douarnenez",
+    "mets": "metz", "lieuron": (47.8505, -1.9586, "FR"),
     "montreal": (45.5088, -73.5878, "CA"), "quebec": (46.8139, -71.2080, "CA"), "sherbrook": "sherbrooke",
     "montreuil": (48.8642, 2.4432, "FR"), "montreuil juigne": (47.5303, -0.6131, "FR"),
     "chatillon sur loire": (47.5939, 2.7539, "FR"), "sainte mere l eglise": (49.4083, -1.3167, "FR"),
@@ -222,9 +224,11 @@ def city_label(v):
 def prepare():
     rows = read_csv("google_sheet_csv_groupes", "data/groupes.csv")
     autres = read_csv("google_sheet_csv_autres", "data/autres.csv")
-    bands, missing_city = {}, set()
+    bands, missing_city, novid = {}, set(), []
     for rank, r in enumerate(rows):
         name, vid = col(r, "Groupe"), video_id(r)
+        if name and name != "?" and not vid:
+            novid.append(name)
         if not name or name == "?" or not vid:
             continue
         ville = city_label(col(r, "Ville"))
@@ -265,6 +269,8 @@ def prepare():
     nogeo = [b["nom"] for b in bands.values() if not b["ville"]]
     if nogeo:
         RAPPORT.append(f"{len(nogeo)} groupes sans ville : " + ", ".join(sorted(nogeo)))
+    if novid:
+        RAPPORT.append(f"{len(novid)} lignes ignorées car sans lien vidéo (colonne « Vidéo Projotirock » ou « ID vidéo ») : " + ", ".join(novid))
     return list(bands.values()), autres
 
 
