@@ -30,7 +30,7 @@ def read_csv(url_key, local):
         try:
             rows = list(csv.DictReader(io.StringIO(fetch(url))))
             # garde-fou : un lien cassé ou dépublié ne doit pas vider le site
-            if not rows or not any(k in rows[0] for k in ("Groupe", "Type")):
+            if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu")):
                 raise ValueError("contenu inattendu (onglet dépublié ou colonnes renommées ?)")
             return rows
         except Exception as e:  # le site se construit quand même avec la copie locale
@@ -445,7 +445,8 @@ def build():
         site = col(r, "Site ou page Facebook")
         lieux.append({k: v for k, v in {
             "n": nom, "t": col(r, "Type") or "Autre", "v": ville, "d": dpt.zfill(2) if dpt.isdigit() else dpt,
-            "a": col(r, "Adresse"), "z": col(r, "Taille"), "s": col(r, "Statut") or "Actif",
+            "a": col(r, "Adresse"), "z": col(r, "Taille"), "c": col(r, "Capacité"),
+            "g": col(r, "Styles"), "x": col(r, "Description"), "s": col(r, "Statut") or "Actif",
             "u": site if site.startswith("http") else "",
             "la": round(g[0], 4) if g else None, "lo": round(g[1], 4) if g else None}.items() if v not in ("", None)})
     if nogeo_l:
@@ -457,7 +458,7 @@ def build():
 
     def lieu_li(l):
         nm = f'<a href="{esc(l["u"])}" rel="noopener">{esc(l["n"])} ↗</a>' if l.get("u") else esc(l["n"])
-        return f'<li class="fest"><div class="fcard"><span class="fn">{nm}</span><span class="fm">{esc(l["t"])}{" · " + esc(l["a"]) if l.get("a") else ""}</span></div></li>'
+        return f'<li class="fest"><div class="fcard"><span class="fn">{nm}</span><span class="fm">{esc(l["t"])}{" · " + esc(l["c"]) + " places" if l.get("c") else ""}{" · " + esc(l["g"]) if l.get("g") else ""}{" · " + esc(l["a"]) if l.get("a") else ""}</span>{"<span class=fx>" + esc(l["x"]) + "</span>" if l.get("x") else ""}</div></li>'
 
     # Villes
     cities_sorted = sorted(by_city.items(), key=lambda kv: (-len(kv[1]), norm(kv[0])))

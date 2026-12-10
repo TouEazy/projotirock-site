@@ -150,3 +150,4 @@ li.fest{padding:10px 0;border-bottom:1px solid var(--line)}
 .fcard .next{color:var(--red)}
 .tagv{font-style:normal;font-size:12px;border:1px solid var(--mute);padding:0 6px;margin-left:6px}
 .leaflet-popup-content .fcard .fn{font-size:16px}
+.fcard .fx{display:block;font-size:.85em;color:var(--mute);font-style:italic;margin-top:2px}

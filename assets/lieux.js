@@ -13,15 +13,15 @@
   function rows() {
     var q = norm(st.q);
     return ALL.filter(function (l) {
-      return (!st.t || l.t === st.t) && (!st.dep || l.d === st.dep) && (!q || norm(l.n + ' ' + (l.v || '') + ' ' + (l.a || '')).indexOf(q) > -1);
+      return (!st.t || l.t === st.t) && (!st.dep || l.d === st.dep) && (!q || norm(l.n + ' ' + (l.v || '') + ' ' + (l.a || '') + ' ' + (l.g || '')).indexOf(q) > -1);
     }).sort(function (a, b) { return norm(a.v + a.n) < norm(b.v + b.n) ? -1 : 1; });
   }
   function card(l) {
     var esc = base.esc;
     var name = l.u ? '<a href="' + esc(l.u) + '" rel="noopener">' + esc(l.n) + ' ↗</a>' : esc(l.n);
     return '<div class="fcard"><span class="fn">' + name + '</span>' +
-      '<span class="fm">' + esc(l.t) + (l.z ? ' · audience ' + esc(l.z.toLowerCase()) : '') + (l.s && l.s !== 'Actif' ? ' <i class="tagv">' + esc(l.s) + '</i>' : '') + '</span>' +
-      '<span class="fm">' + esc(l.a || l.v || '') + (l.d ? ' (' + esc(l.d) + ')' : '') + '</span></div>';
+      '<span class="fm">' + esc(l.t) + (l.c ? ' · ' + esc(l.c) + ' places' : (l.z ? ' · audience ' + esc(l.z.toLowerCase()) : '')) + (l.g ? ' · ' + esc(l.g) : '') + (l.s && l.s !== 'Actif' ? ' <i class="tagv">' + esc(l.s) + '</i>' : '') + '</span>' +
+      '<span class="fm">' + esc(l.a || l.v || '') + (l.d ? ' (' + esc(l.d) + ')' : '') + '</span>' + (l.x ? '<span class="fx">' + esc(l.x) + '</span>' : '') + '</div>';
   }
   function draw() {
     var r = rows(), c = base.color;
