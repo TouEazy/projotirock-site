@@ -196,14 +196,17 @@ def geocode_fest(ville, dpt):
 
 def famille(genre):
     g = genre.lower()
-    if re.search(r"stoner|doom|sludge|grunge|desert|shoegaze", g): return "Stoner / Grunge"
+    st = re.search(r"stoner|doom|sludge|desert|deser rock", g)
+    gr = re.search(r"grunge|shoegaze", g)
+    if st or gr:  # le premier style cité l'emporte (« stoner/grunge » → Stoner)
+        return "Grunge" if gr and (not st or gr.start() < st.start()) else "Stoner / Doom"
     if re.search(r"metal|deathcore|metalcore|death|black|thrash|djent|indus", g): return "Metal"
     if re.search(r"punk|ska|hardcore|crossover|fritcore", g): return "Punk / Hardcore"
     return "Rock" if g.strip() else "Non précisé"
 
 
-FAMS = ["Rock", "Metal", "Punk / Hardcore", "Stoner / Grunge"]
-FAMCLS = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner / Grunge": "stoner", "Non précisé": "autre"}
+FAMS = ["Rock", "Metal", "Punk / Hardcore", "Stoner / Doom", "Grunge"]
+FAMCLS = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner / Doom": "stoner", "Grunge": "grunge", "Non précisé": "autre"}
 
 
 def slugify(s):
