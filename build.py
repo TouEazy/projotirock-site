@@ -5,7 +5,7 @@ Sources : le Google Sheet publié (ou data/*.csv à défaut) et le flux RSS de l
 Aucune dépendance externe : python3 build.py
 """
 import csv, io, json, re, shutil, sys, unicodedata, urllib.request, xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from html import escape as esc
 from pathlib import Path
@@ -267,7 +267,7 @@ def prepare():
 
 # ---------- Gabarits ----------
 
-NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/a-propos/", "À propos")]
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/lieux/", "Lieux"), ("/a-propos/", "À propos")]
 
 
 def base_url():
@@ -423,6 +423,42 @@ def build():
     write("/groupes/", page("/groupes/", "Tous les groupes", "Tous les groupes de rock, metal et punk présentés sur Projotirock, de A à Z.", body,
                             scripts='<script src="/assets/groupes.js"></script>'))
 
+    # Lieux de concert (lus avant les villes, qui les affichent)
+    lieux, nogeo_l = [], []
+    for r in read_csv("google_sheet_csv_lieux", "data/lieux.csv"):
+        nom = col(r, "Lieu")
+        if not nom:
+            continue
+        lat, lon, pays = col(r, "Latitude"), col(r, "Longitude"), col(r, "Pays") or "FR"
+        ville, dpt = col(r, "Ville"), col(r, "Département")
+        if lat and lon:
+            g = (float(lat.replace(",", ".")), float(lon.replace(",", ".")))
+        elif pays != "FR":
+            g = geocode(ville)
+        else:
+            g = geocode_fest(ville, dpt) if (ville or dpt) else None
+        if not g:
+            nogeo_l.append(nom)
+        if g and not dpt and pays == "FR":
+            d = departement(g[0], g[1])
+            dpt = d[0] if d else ""
+        site = col(r, "Site ou page Facebook")
+        lieux.append({k: v for k, v in {
+            "n": nom, "t": col(r, "Type") or "Autre", "v": ville, "d": dpt.zfill(2) if dpt.isdigit() else dpt,
+            "a": col(r, "Adresse"), "z": col(r, "Taille"), "s": col(r, "Statut") or "Actif",
+            "u": site if site.startswith("http") else "",
+            "la": round(g[0], 4) if g else None, "lo": round(g[1], 4) if g else None}.items() if v not in ("", None)})
+    if nogeo_l:
+        RAPPORT.append("Lieux impossibles à placer sur la carte (ville à préciser) : " + ", ".join(nogeo_l))
+    lieux_by_city = defaultdict(list)
+    for l in lieux:
+        if l.get("v"):
+            lieux_by_city[norm(l["v"])].append(l)
+
+    def lieu_li(l):
+        nm = f'<a href="{esc(l["u"])}" rel="noopener">{esc(l["n"])} ↗</a>' if l.get("u") else esc(l["n"])
+        return f'<li class="fest"><div class="fcard"><span class="fn">{nm}</span><span class="fm">{esc(l["t"])}{" · " + esc(l["a"]) if l.get("a") else ""}</span></div></li>'
+
     # Villes
     cities_sorted = sorted(by_city.items(), key=lambda kv: (-len(kv[1]), norm(kv[0])))
     body = f"""<section class="band"><div class="wrap">
@@ -436,6 +472,7 @@ def build():
 <p class="crumb"><a href="/villes/">Villes</a></p>
 <h1 class="ptitle">La scène de {esc(c)} <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
 <div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["genre"])}</span></a></article>' for b in bs)}</div>
+{f'<h2 class="sec small">Où voir des concerts à {esc(c)}</h2><ul class="blist">{"".join(lieu_li(l) for l in lieux_by_city[norm(c)])}</ul>' if lieux_by_city.get(norm(c)) else ''}
 </div></section>"""
         write(f"/villes/{city_slug[c]}/", page(f"/villes/{city_slug[c]}/", f"Groupes de rock, metal et punk de {c}",
                                                 f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
@@ -487,6 +524,31 @@ def build():
                               body, '<link rel="stylesheet" href="/assets/leaflet/leaflet.css">',
                               '<script src="/assets/leaflet/leaflet.js"></script><script src="/assets/basemap.js"></script><script src="/assets/festivals.js"></script>'))
 
+    # Page Lieux
+    (DIST / "assets/lieux.json").write_text("[\n" + ",\n".join(json.dumps(l, ensure_ascii=False) for l in lieux) + "\n]", encoding="utf-8")
+    types = [t for t, _ in Counter(l["t"] for l in lieux).most_common()]
+    tcls = lambda t: "rock" if t == "Salle de concert" else ("punk" if t == "Bar" else "metal")
+    tchips = "".join(f'<button class="chip" data-t="{esc(t)}"><i class="f {tcls(t)}"></i>{esc(t)}</button>' for t in types)
+    body = f"""
+<section class="hero band"><div class="wrap">
+<div><h1>Où voir<br><span>des concerts</span></h1>
+<p class="lead">Salles, bars et associations qui accueillent la scène rock, metal et punk. Clique sur un département pour voir ses lieux.</p></div>
+<dl class="figs"><div><dt>Lieux</dt><dd>{len(lieux)}</dd></div><div><dt>Départements</dt><dd>{len({l["d"] for l in lieux if l.get("d")})}</dd></div></dl>
+</div></section>
+<section class="band mapzone"><div class="wrap mapgrid">
+<div class="mapcol"><div id="map" aria-label="Carte des lieux de concert"></div></div>
+<aside class="panel">
+<input id="q" type="search" placeholder="Lieu ou ville…" autocomplete="off" aria-label="Rechercher">
+<div class="chips" id="types">{tchips}</div>
+<div class="selhead"><h2 id="selT">Tous les lieux</h2><button id="reset" hidden>Tout afficher</button></div>
+<ol class="blist" id="list"><li class="muted">Chargement…</li></ol>
+<button class="chip more" id="more" hidden>Afficher plus</button>
+<p class="hint">Tu connais un lieu qui programme du rock, du metal ou du punk ? Signale-le via la page À propos.</p>
+</aside></div></section>"""
+    write("/lieux/", page("/lieux/", "Lieux de concert rock, metal et punk", f"{len(lieux)} salles, bars et associations qui programment du rock, du metal et du punk.",
+                          body, '<link rel="stylesheet" href="/assets/leaflet/leaflet.css">',
+                          '<script src="/assets/leaflet/leaflet.js"></script><script src="/assets/basemap.js"></script><script src="/assets/lieux.js"></script>'))
+
     # À propos
     form = CFG.get("formulaire_proposer_groupe", "").strip()
     propose = (f'<p><a class="btn" href="{esc(form)}" rel="noopener">Proposer un groupe</a></p>' if form else
@@ -526,7 +588,7 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")

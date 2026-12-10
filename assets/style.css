@@ -136,7 +136,7 @@ dd i.f{margin-right:8px}
   .top{position:static}
   .azbar{top:0}
 }
-@media (max-width:520px){.figs{gap:20px}.top nav{gap:2px 14px;font-size:15px}}
+@media (max-width:520px){.figs{gap:20px}.top nav{gap:2px 11px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Festivals */
