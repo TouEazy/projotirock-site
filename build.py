@@ -29,6 +29,7 @@ def read_csv(url_key, local):
     if url:
         try:
             rows = list(csv.DictReader(io.StringIO(fetch(url))))
+            print(f"[{url_key}] {len(rows)} lignes, colonnes : {list(rows[0].keys()) if rows else []}")
             # garde-fou : un lien cassé ou dépublié ne doit pas vider le site
             if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu")):
                 raise ValueError("contenu inattendu (onglet dépublié ou colonnes renommées ?)")
