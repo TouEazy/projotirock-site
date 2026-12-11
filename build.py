@@ -106,7 +106,7 @@ for r in csv.DictReader(open(ROOT / "data/villes.csv", encoding="utf-8")):
 # Noms écrits autrement dans les titres -> nom de la base, ou coordonnées directes
 ALIAS = {
     "ai en provence": "aix en provence", "chaleville mezieres": "charleville mezieres", "dournenez": "douarnenez",
-    "mets": "metz", "lieuron": (47.8505, -1.9586, "FR"),
+    "mets": "metz", "lieuron": (47.8505, -1.9586, "FR"), "saint sauveur en puisaye": (47.6203, 3.1925, "FR"),
     "montreal": (45.5088, -73.5878, "CA"), "quebec": (46.8139, -71.2080, "CA"), "sherbrook": "sherbrooke",
     "montreuil": (48.8642, 2.4432, "FR"), "montreuil juigne": (47.5303, -0.6131, "FR"),
     "chatillon sur loire": (47.5939, 2.7539, "FR"), "sainte mere l eglise": (49.4083, -1.3167, "FR"),
@@ -181,6 +181,8 @@ def geocode_fest(ville, dpt):
     words = norm(ville).split()
     for i in range(len(words), 0, -1):
         k = " ".join(words[:i])
+        if isinstance(ALIAS.get(k), tuple) and i == len(words):  # coordonnées données à la main
+            return ALIAS[k][0], ALIAS[k][1], "ville"
         k = ALIAS.get(k, k) if isinstance(ALIAS.get(k, k), str) else k
         cands = FR_CITIES.get(k, [])
         for lat, lon in cands:
