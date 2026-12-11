@@ -449,7 +449,7 @@ def build():
             g = geocode_fest(ville, dpt) if (ville or dpt) else None
         if not g:
             nogeo_l.append(nom)
-        if g and not dpt and pays == "FR":
+        if g and pays == "FR" and not dpt.isdigit():  # vide ou écrit en toutes lettres (« Seine Maritime »)
             d = departement(g[0], g[1])
             dpt = d[0] if d else ""
         site = col(r, "Site ou page Facebook")
