@@ -24,18 +24,57 @@ def fetch(url, timeout=30):
         return r.read().decode("utf-8")
 
 
+# Onglets du document publié, retrouvés par leur nom (insensible aux accents et majuscules)
+ONGLETS = {"google_sheet_csv_groupes": ("groupes", "groupe"), "google_sheet_csv_lieux": ("lieux", "lieu"),
+           "google_sheet_csv_festivals": ("festivals", "festival"),
+           "google_sheet_csv_autres": ("autres videos", "autres", "autres video")}
+_TABS = None
+
+
+def doc_tabs():
+    """{nom normalisé: gid} des onglets du document publié (config « google_sheet_document »)."""
+    global _TABS
+    if _TABS is None:
+        _TABS = {}
+        base = CFG.get("google_sheet_document", "").strip().split("?")[0]
+        if base:
+            base = re.sub(r"/pub(html)?$", "", base)
+            try:
+                page = fetch(base + "/pubhtml")
+                pairs = re.findall(r'sheet-button-(\d+)"[^>]*>\s*<a[^>]*>([^<]+)<', page)
+                pairs += [(g, n) for n, g in re.findall(r'name:\s*"([^"]+)"[^}]*?gid:\s*"(\d+)"', page)]
+                for gid, name in pairs:
+                    _TABS.setdefault(norm(name.replace("\\u00e9", "é")).replace("-", " "), (gid, name))
+                print(f"[document] onglets publiés : {[n for g, n in _TABS.values()]}")
+                if not _TABS:
+                    RAPPORT.append("Document Google publié : aucun onglet trouvé (publication arrêtée ?).")
+            except Exception as e:
+                RAPPORT.append(f"Document Google illisible : {e}")
+            _TABS["_base"] = base
+    return _TABS
+
+
 def read_csv(url_key, local):
-    url = CFG.get(url_key, "").strip()
-    if url:
+    urls = []
+    tabs = doc_tabs()
+    for nom in ONGLETS.get(url_key, ()):
+        if nom in tabs:
+            urls.append(f"{tabs['_base']}/pub?gid={tabs[nom][0]}&single=true&output=csv")
+            break
+    if CFG.get(url_key, "").strip():
+        urls.append(CFG[url_key].strip())
+    for url in urls:
         try:
             rows = list(csv.DictReader(io.StringIO(fetch(url))))
             print(f"[{url_key}] {len(rows)} lignes, colonnes : {list(rows[0].keys()) if rows else []}")
             # garde-fou : un lien cassé ou dépublié ne doit pas vider le site
-            if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu")):
+            if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu", "Lien", "ID vidéo")):
                 raise ValueError("contenu inattendu (onglet dépublié ou colonnes renommées ?)")
             return rows
-        except Exception as e:  # le site se construit quand même avec la copie locale
-            RAPPORT.append(f"Google Sheet illisible ({url_key}) : {e}. Copie locale utilisée.")
+        except Exception as e:  # on essaie le lien suivant, puis la copie locale
+            RAPPORT.append(f"Google Sheet illisible ({url_key}) : {e}.")
+    if urls:
+        RAPPORT.append(f"{url_key} : copie locale utilisée.")
     return list(csv.DictReader(open(ROOT / local, encoding="utf-8")))
 
 
@@ -227,6 +266,10 @@ def city_label(v):
 def prepare():
     rows = read_csv("google_sheet_csv_groupes", "data/groupes.csv")
     autres = read_csv("google_sheet_csv_autres", "data/autres.csv")
+    for a in autres:  # l'onglet peut donner un lien YouTube au lieu de l'ID
+        if not col(a, "ID vidéo"):
+            m = re.search(r"(?:v=|youtu\.be/|shorts/)([\w-]{11})", col(a, "Lien", "Vidéo Projotirock"))
+            a["ID vidéo"] = m.group(1) if m else ""
     bands, missing_city, novid = {}, set(), []
     for rank, r in enumerate(rows):
         name, vid = col(r, "Groupe"), video_id(r)
