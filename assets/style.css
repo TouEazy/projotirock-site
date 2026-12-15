@@ -21,7 +21,10 @@ img{max-width:100%;display:block}
 .top{position:sticky;top:0;z-index:1000;background:var(--ink);color:var(--bg)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;min-height:60px;padding-block:8px}
 .logo{font:400 28px/1 Anton,Impact,sans-serif;letter-spacing:.01em;text-decoration:none}
-.logo span{color:var(--red)}
+.logo em{color:var(--red);font-style:normal}
+.logo{display:inline-flex;align-items:center;gap:10px}.logo img{display:block;width:46px;height:46px}
+.biglogo{float:right;width:min(260px,40vw);height:auto;margin:0 0 16px 24px}
+@media (max-width:520px){.biglogo{float:none;display:block;margin:0 auto 20px;width:200px}}
 .top nav{display:flex;flex-wrap:wrap;gap:4px 18px}
 .top nav a{text-decoration:none;font-weight:500;padding:6px 0;border-bottom:2px solid transparent}
 .top nav a:hover,.top nav a[aria-current]{border-color:var(--red)}

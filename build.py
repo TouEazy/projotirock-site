@@ -347,15 +347,16 @@ def page(path, title, desc, body, head="", scripts=""):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(full)}</title><meta name="description" content="{esc(desc)}">
 <meta property="og:title" content="{esc(full)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
+<meta property="og:image" content="{base_url()}/assets/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 {canon}
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 {head}
 </head><body>
 <header class="top"><div class="wrap">
-<a class="logo" href="/">PROJO<span>TI</span>ROCK</a>
+<a class="logo" href="/"><img src="/assets/logo-96.png" alt="" width="46" height="46"><span>PROJOTI<em>R</em>OCK</span></a>
 <nav>{nav}</nav>
 </div></header>
 <main>{body}</main>
@@ -618,6 +619,7 @@ def build():
     propose = (f'<p><a class="btn" href="{esc(form)}" rel="noopener">Proposer un groupe</a></p>' if form else
                f'<p>Écris-moi en commentaire ou en message sur <a href="{esc(CFG["url_chaine"])}">la chaîne YouTube</a>.</p>')
     body = f"""<section class="band"><div class="wrap prose">
+<img class="biglogo" src="/assets/logo-320.webp" alt="Logo Projotirock : metal, rock, punk · groupes, festivals, médias" width="320" height="320">
 <h1 class="ptitle">À propos</h1>
 <p class="lead">Projotirock, c'est un coup de projo sur des groupes de rock français qui n'ont pas pignon sur rue.</p>
 <p>Depuis des années, la chaîne présente des groupes de la scène française et francophone : rock, metal, punk, stoner, et tout ce qui fait du bruit entre les deux. Ce site rassemble toutes ces vidéos sur une carte pour découvrir la scène près de chez soi.</p>
