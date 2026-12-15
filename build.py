@@ -399,9 +399,14 @@ LINK_LABELS = {"Chaîne YouTube du groupe": "YouTube", "Instagram": "Instagram",
                "Bandcamp": "Bandcamp", "Spotify / Deezer": "Écouter", "Site officiel": "Site officiel"}
 
 
+VERSION = time.strftime("%Y%m%d%H%M")
+
+
 def write(path, html):
     p = DIST / path.strip("/") / "index.html" if not path.endswith(".html") else DIST / path.strip("/")
     p.parent.mkdir(parents=True, exist_ok=True)
+    # Numéro de version sur les scripts et styles : les navigateurs prennent la nouvelle version à chaque build
+    html = re.sub(r'(/assets/[\w./-]+\.(?:js|css))"', rf'\1?v={VERSION}"', html)
     p.write_text(html, encoding="utf-8")
 
 

@@ -48,7 +48,7 @@ h1,h2,.ptitle,.sec{font-family:Anton,Impact,sans-serif;font-weight:400;text-tran
 
 /* Carte */
 .mapgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
-.mapcol{position:sticky;top:76px}
+.mapcol{position:static}
 #map{height:min(76vh,720px);min-height:420px;border:2px solid var(--ink);background:var(--sea)}
 .leaflet-container{font:14px Archivo,sans-serif;background:var(--sea)}
 .leaflet-interactive:focus{outline:none}
@@ -59,7 +59,7 @@ h1,h2,.ptitle,.sec{font-family:Anton,Impact,sans-serif;font-weight:400;text-tran
 .leaflet-popup-content b{font-size:16px}
 .cityTip{background:var(--ink);color:var(--bg);border:0;border-radius:0;font-weight:500;box-shadow:none}
 .cityTip::before{display:none}
-.panel{display:flex;flex-direction:column;gap:12px}
+.panel{display:flex;flex-direction:column;gap:12px;height:min(76vh,720px);min-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
 #q{width:100%;font:16px Archivo,sans-serif;padding:12px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;font:500 14px Archivo,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;min-height:36px;text-decoration:none}
@@ -135,6 +135,7 @@ dd i.f{margin-right:8px}
 @media (max-width:860px){
   .mapgrid,.fiche{grid-template-columns:minmax(0,1fr)}
   .mapcol{position:static}
+  .panel{height:auto;min-height:0;max-height:70vh}
   #map{height:min(100vw,560px);min-height:340px}
   .top{position:static}
   .azbar{top:0}
