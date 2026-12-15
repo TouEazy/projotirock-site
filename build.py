@@ -32,25 +32,31 @@ _TABS = None
 
 
 def doc_tabs():
-    """{nom normalisé: gid} des onglets du document publié (config « google_sheet_document »)."""
+    """{nom normalisé: (base, gid, nom)} des onglets des documents publiés (config « google_sheet_document »,
+    un lien ou une liste de liens : un document par fichier Google Sheets)."""
     global _TABS
     if _TABS is None:
         _TABS = {}
-        base = CFG.get("google_sheet_document", "").strip().split("?")[0]
-        if base:
-            base = re.sub(r"/pub(html)?$", "", base)
+        docs = CFG.get("google_sheet_document") or []
+        for doc in [docs] if isinstance(docs, str) else docs:
+            base = re.sub(r"/pub(html)?$", "", doc.strip().split("?")[0])
+            if not base:
+                continue
             try:
                 page = fetch(base + "/pubhtml")
                 pairs = re.findall(r'sheet-button-(\d+)"[^>]*>\s*<a[^>]*>([^<]+)<', page)
                 pairs += [(g, n) for n, g in re.findall(r'name:\s*"([^"]+)"[^}]*?gid:\s*"(\d+)"', page)]
+                trouves = []
                 for gid, name in pairs:
-                    _TABS.setdefault(norm(name.replace("\\u00e9", "é")).replace("-", " "), (gid, name))
-                print(f"[document] onglets publiés : {[n for g, n in _TABS.values()]}")
-                if not _TABS:
-                    RAPPORT.append("Document Google publié : aucun onglet trouvé (publication arrêtée ?).")
+                    k = norm(name.replace("\\u00e9", "é")).replace("-", " ")
+                    if k not in _TABS:
+                        _TABS[k] = (base, gid, name)
+                        trouves.append(name)
+                print(f"[document {base[-12:]}] onglets publiés : {trouves}")
+                if not pairs:
+                    RAPPORT.append(f"Document Google …{base[-12:]} : aucun onglet trouvé (publication arrêtée ?).")
             except Exception as e:
-                RAPPORT.append(f"Document Google illisible : {e}")
-            _TABS["_base"] = base
+                RAPPORT.append(f"Document Google …{base[-12:]} illisible : {e}")
     return _TABS
 
 
@@ -59,7 +65,7 @@ def read_csv(url_key, local):
     tabs = doc_tabs()
     for nom in ONGLETS.get(url_key, ()):
         if nom in tabs:
-            urls.append(f"{tabs['_base']}/pub?gid={tabs[nom][0]}&single=true&output=csv")
+            urls.append(f"{tabs[nom][0]}/pub?gid={tabs[nom][1]}&single=true&output=csv")
             break
     if CFG.get(url_key, "").strip():
         urls.append(CFG[url_key].strip())
