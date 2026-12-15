@@ -4,7 +4,7 @@
 Sources : le Google Sheet publié (ou data/*.csv à défaut) et le flux RSS de la chaîne.
 Aucune dépendance externe : python3 build.py
 """
-import csv, io, json, re, shutil, sys, unicodedata, urllib.request, xml.etree.ElementTree as ET
+import csv, io, json, re, shutil, sys, time, unicodedata, urllib.request, xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from datetime import date
 from html import escape as esc
@@ -85,20 +85,34 @@ def read_csv(url_key, local):
 
 
 def read_rss():
+    """Flux RSS de la chaîne. YouTube répond parfois 503 : on réessaie, puis on reprend la copie
+    publiée lors du build précédent (assets/rss.json) pour ne pas perdre les dates."""
     cid = CFG.get("id_chaine")
     if not cid:
         return []
-    try:
-        xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
-    except Exception as e:
-        RAPPORT.append(f"Flux RSS YouTube indisponible : {e}")
-        return []
     ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
-    out = []
-    for en in ET.fromstring(xml).findall("a:entry", ns):
-        out.append({"id": en.findtext("yt:videoId", "", ns), "titre": en.findtext("a:title", "", ns),
-                    "date": en.findtext("a:published", "", ns)[:10]})
-    return out
+    err = None
+    for essai in range(4):
+        try:
+            xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
+            out = [{"id": en.findtext("yt:videoId", "", ns), "titre": en.findtext("a:title", "", ns),
+                    "date": en.findtext("a:published", "", ns)[:10]}
+                   for en in ET.fromstring(xml).findall("a:entry", ns)]
+            if out:
+                return out
+            err = "flux vide"
+        except Exception as e:
+            err = e
+        time.sleep(5 * (essai + 1))
+    if base_url():
+        try:
+            out = json.loads(fetch(f"{base_url()}/assets/rss.json"))
+            RAPPORT.append(f"Flux RSS YouTube indisponible ({err}) : copie du build précédent utilisée.")
+            return out
+        except Exception:
+            pass
+    RAPPORT.append(f"Flux RSS YouTube indisponible : {err}")
+    return []
 
 
 def iso_date(v):
@@ -418,6 +432,8 @@ def build():
     nb_videos = sum(len(b["videos"]) for b in bands)
     recent = sorted(bands, key=lambda b: b["rang"])[:8]
     rss_titles = {v["id"]: v for v in rss}
+    if rss:
+        (DIST / "assets/rss.json").write_text(json.dumps(rss, ensure_ascii=False), encoding="utf-8")
 
     # Accueil
     chips = "".join(f'<button class="chip" data-f="{FAMCLS[f]}"><i class="f {FAMCLS[f]}"></i>{f}</button>' for f in FAMS)
