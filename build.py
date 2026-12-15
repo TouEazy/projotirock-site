@@ -152,6 +152,8 @@ for r in csv.DictReader(open(ROOT / "data/villes.csv", encoding="utf-8")):
 ALIAS = {
     "ai en provence": "aix en provence", "chaleville mezieres": "charleville mezieres", "dournenez": "douarnenez",
     "mets": "metz", "lieuron": (47.8505, -1.9586, "FR"), "saint sauveur en puisaye": (47.6203, 3.1925, "FR"),
+    "lmontbelliard": "montbeliard", "nates": "nantes", "port joinville": (46.7256, -2.3478, "FR"),
+    "goyave": (16.1333, -61.5667, "GP"), "tahiti": (-17.535, -149.5696, "PF"),
     "montreal": (45.5088, -73.5878, "CA"), "quebec": (46.8139, -71.2080, "CA"), "sherbrook": "sherbrooke",
     "montreuil": (48.8642, 2.4432, "FR"), "montreuil juigne": (47.5303, -0.6131, "FR"),
     "chatillon sur loire": (47.5939, 2.7539, "FR"), "sainte mere l eglise": (49.4083, -1.3167, "FR"),
