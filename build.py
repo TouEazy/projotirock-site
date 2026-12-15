@@ -448,7 +448,7 @@ def build():
 <aside class="panel">
 <input id="q" type="search" placeholder="Groupe, ville ou genre…" autocomplete="off" aria-label="Rechercher">
 <div class="chips" id="fams">{chips}</div>
-<p class="hint">Clique sur un point pour une ville, ou sur un département pour toute sa scène.</p>
+<p class="hint">Clique sur un point pour une ville, ou sur un département pour toute sa scène. Pour zoomer : boutons + / −, ou Ctrl + molette.</p>
 <div class="selhead"><h2 id="selT">Toute la scène</h2><button id="reset" hidden>Tout afficher</button></div>
 <ol class="blist" id="list"><li class="muted">Chargement…</li></ol>
 <button class="chip more" id="more" hidden>Afficher plus</button>

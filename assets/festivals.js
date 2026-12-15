@@ -7,8 +7,12 @@
   var FR = [[42.3, -4.8], [51.1, 8.2]];
   var map = L.map('map', {scrollWheelZoom: false, minZoom: 4, maxZoom: 11, zoomSnap: 0.25, attributionControl: false});
   map.fitBounds(FR);
-  map.on('focus', function () { map.scrollWheelZoom.enable(); });
-  map.on('blur', function () { map.scrollWheelZoom.disable(); });
+  // Molette = défiler la page ; Ctrl + molette (ou pincer sur pavé tactile) = zoomer la carte.
+  map.getContainer().addEventListener('wheel', function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + (e.deltaY < 0 ? 0.5 : -0.5));
+  }, {passive: false});
 
   var ALL = [], base, st = {s: 'Actif', m: null, dep: null, q: '', n: 60};
   var dots = L.layerGroup();
