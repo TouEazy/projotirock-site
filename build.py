@@ -680,6 +680,10 @@ def build():
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
         (DIST / "CNAME").write_text(CFG["domaine"].strip() + "\n", encoding="utf-8")
+    # Fichiers à placer tels quels à la racine du site (validation Google Search Console, etc.)
+    for f in (ROOT / "racine").glob("*"):
+        if f.is_file():
+            shutil.copy(f, DIST / f.name)
     print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(rss)} vidéos RSS.")
     for r in RAPPORT:
         print(" -", r[:300])
