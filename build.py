@@ -268,16 +268,18 @@ def famille(genre):
     if hits: return min(hits)[1]
     if re.search(r"metal|deathcore|metalcore|death|black|thrash|djent|indus", g): return "Metal"
     if re.search(r"punk|ska|hardcore|crossover|fritcore", g): return "Punk / Hardcore"
-    return "Rock" if g.strip() else "Non précisé"
+    if not g.strip(): return "Non précisé"
+    return "Rock français" if re.search(r"fran[cç]ais|french", g) else "Rock"
 
 
-FAMS = ["Rock", "Metal", "Punk / Hardcore", "Stoner", "Doom", "Grunge"]
-FAMCLS = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge", "Non précisé": "autre"}
+FAMS = ["Rock", "Rock français", "Metal", "Punk / Hardcore", "Stoner", "Doom", "Grunge"]
+FAMCLS = {"Rock": "rock", "Rock français": "rockfr", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge", "Non précisé": "autre"}
 
 
-STYLE_SLUG = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk-hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge"}
+STYLE_SLUG = {"Rock": "rock", "Rock français": "rock-francais", "Metal": "metal", "Punk / Hardcore": "punk-hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge"}
 STYLE_TXT = {
     "Rock": ("rock", "Du rock'n'roll au rock alternatif, du garage au rock progressif : les groupes de rock de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Rock français": ("rock français", "Des textes en français et des guitares en avant : les groupes de rock chanté en français présentés sur la chaîne Projotirock."),
     "Metal": ("metal", "Heavy, thrash, death, black, metalcore, djent, metal symphonique ou progressif : les groupes de metal de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Punk / Hardcore": ("punk et hardcore", "Punk rock, punk mélodique, hardcore, ska punk, crossover : les groupes punk et hardcore de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Stoner": ("stoner", "Stoner rock, desert rock, heavy psyché et fuzz à fond : les groupes de stoner de la scène française et francophone présentés sur la chaîne Projotirock."),
@@ -314,6 +316,8 @@ def prepare():
         genre = col(r, "Genre (tel que dans le titre)", "Genre")
         fam = col(r, "Famille")
         fam = fam if fam in FAMS else famille(genre)
+        if fam == "Rock" and famille(genre) == "Rock français":  # colonne Famille remplie avant la création de cette famille
+            fam = "Rock français"
         key = (norm(name), norm(ville))
         b = bands.get(key)
         if not b:
@@ -590,16 +594,17 @@ def build():
 <p class="lead">Chaque groupe est rangé dans une grande famille d'après le genre annoncé dans sa vidéo.</p>
 <ul class="cities styles">{tiles}</ul>
 </div></section>"""
-    write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, metal, punk, stoner, doom et grunge français, style par style.", body))
+    write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, stoner, doom et grunge, style par style.", body))
     for f, bs in by_fam.items():
         bs = sorted(bs, key=lambda b: b["rang"])
         nom, intro = STYLE_TXT[f]
+        titre = f"Groupes de {nom}" + ("" if nom.endswith("français") else " français")
         cs = Counter(b["ville"] for b in bs if b["ville"])
         top = "".join(f'<li><a href="/villes/{city_slug[c]}/"><b>{esc(c)}</b><span>{n}</span></a></li>' for c, n in cs.most_common(12))
         autres = " · ".join(f'<a href="/styles/{STYLE_SLUG[o]}/">{esc(o)}</a>' for o in FAMS if o != f and by_fam[o])
         body = f"""<section class="band"><div class="wrap">
 <p class="crumb"><a href="/styles/">Styles</a></p>
-<h1 class="ptitle">Groupes de {esc(nom)} français <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
+<h1 class="ptitle">{esc(titre)} <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
 <p class="lead">{esc(intro)}</p>
 <p><a class="btn" href="/?style={FAMCLS[f]}">Voir sur la carte</a></p>
 <h2 class="sec small">Les dernières découvertes</h2>
@@ -609,7 +614,7 @@ def build():
 <ul class="blist cols">{''.join(band_li(b) for b in sorted(bs, key=lambda b: norm(b["nom"])))}</ul>
 <p class="muted">Autres styles : {autres}</p>
 </div></section>"""
-        write(f"/styles/{STYLE_SLUG[f]}/", page(f"/styles/{STYLE_SLUG[f]}/", f"Groupes de {nom} français",
+        write(f"/styles/{STYLE_SLUG[f]}/", page(f"/styles/{STYLE_SLUG[f]}/", titre,
                                                  f"{len(bs)} groupes de {nom} français et francophones, avec leurs vidéos et leur ville, présentés sur Projotirock.", body))
 
     # Festivals
@@ -736,6 +741,8 @@ def build():
             shutil.copy(f, DIST / f.name)
     nl = Counter(k for b in bands for k, u in b["liens"].items() if u.startswith("http"))
     print("Liens remplis : " + (", ".join(f"{LINK_LABELS[k]} {n}" for k, n in nl.items()) or "aucun"))
+    print("Groupes avec liens : " + " | ".join(f'{b["nom"]} [{", ".join(LINK_LABELS[k] for k, u in b["liens"].items() if u.startswith("http"))}]'
+                                               for b in sorted(bands, key=lambda b: b["rang"]) if any(u.startswith("http") for u in b["liens"].values())))
     print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(rss)} vidéos RSS.")
     for r in RAPPORT:
         print(" -", r[:300])
