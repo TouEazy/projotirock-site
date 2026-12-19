@@ -260,6 +260,11 @@ def geocode_fest(ville, dpt):
 
 # ---------- Préparation ----------
 
+def punk_ou_hardcore(genre):
+    """Sépare la scène hardcore (hardcore, punk hardcore, crossover) du punk."""
+    return "Hardcore" if re.search(r"hardcore|crossover|\bhxc\b|beatdown", genre.lower()) else "Punk"
+
+
 def famille(genre):
     g = genre.lower()
     # le premier style cité l'emporte (« stoner doom » → Stoner, « doom / stoner » → Doom)
@@ -267,21 +272,22 @@ def famille(genre):
             for m in [re.search(rx, g)] if m]
     if hits: return min(hits)[1]
     if re.search(r"metal|deathcore|metalcore|death|black|thrash|djent|indus", g): return "Metal"
-    if re.search(r"punk|ska|hardcore|crossover|fritcore", g): return "Punk / Hardcore"
+    if re.search(r"punk|ska|hardcore|crossover|fritcore", g): return punk_ou_hardcore(g)
     if not g.strip(): return "Non précisé"
     return "Rock français" if re.search(r"fran[cç]ais|french", g) else "Rock"
 
 
-FAMS = ["Rock", "Rock français", "Metal", "Punk / Hardcore", "Stoner", "Doom", "Grunge"]
-FAMCLS = {"Rock": "rock", "Rock français": "rockfr", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge", "Non précisé": "autre"}
+FAMS = ["Rock", "Rock français", "Metal", "Punk", "Hardcore", "Stoner", "Doom", "Grunge"]
+FAMCLS = {"Rock": "rock", "Rock français": "rockfr", "Metal": "metal", "Punk": "punk", "Hardcore": "hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge", "Non précisé": "autre"}
 
 
-STYLE_SLUG = {"Rock": "rock", "Rock français": "rock-francais", "Metal": "metal", "Punk / Hardcore": "punk-hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge"}
+STYLE_SLUG = {"Rock": "rock", "Rock français": "rock-francais", "Metal": "metal", "Punk": "punk", "Hardcore": "hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge"}
 STYLE_TXT = {
     "Rock": ("rock", "Du rock'n'roll au rock alternatif, du garage au rock progressif : les groupes de rock de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Rock français": ("rock français", "Des textes en français et des guitares en avant : les groupes de rock chanté en français présentés sur la chaîne Projotirock."),
     "Metal": ("metal", "Heavy, thrash, death, black, metalcore, djent, metal symphonique ou progressif : les groupes de metal de la scène française et francophone présentés sur la chaîne Projotirock."),
-    "Punk / Hardcore": ("punk et hardcore", "Punk rock, punk mélodique, hardcore, ska punk, crossover : les groupes punk et hardcore de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Punk": ("punk", "Punk rock, punk mélodique, pop punk, ska punk, oi!, post-punk et punk'n'roll : les groupes punk de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Hardcore": ("hardcore", "Hardcore, punk hardcore, hardcore mélodique et crossover : les groupes hardcore de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Stoner": ("stoner", "Stoner rock, desert rock, heavy psyché et fuzz à fond : les groupes de stoner de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Doom": ("doom et sludge", "Riffs lents et lourds, doom, sludge et post-doom : les groupes de doom de la scène française et francophone présentés sur la chaîne Projotirock."),
     "Grunge": ("grunge", "L'héritage des années 90, du grunge au shoegaze : les groupes grunge de la scène française et francophone présentés sur la chaîne Projotirock."),
@@ -315,6 +321,8 @@ def prepare():
         ville = city_label(col(r, "Ville"))
         genre = col(r, "Genre (tel que dans le titre)", "Genre")
         fam = col(r, "Famille")
+        if fam == "Punk / Hardcore":  # ancienne famille commune, triée d'après le genre
+            fam = punk_ou_hardcore(genre)
         fam = fam if fam in FAMS else famille(genre)
         if fam == "Rock" and famille(genre) == "Rock français":  # colonne Famille remplie avant la création de cette famille
             fam = "Rock français"
@@ -594,7 +602,7 @@ def build():
 <p class="lead">Chaque groupe est rangé dans une grande famille d'après le genre annoncé dans sa vidéo.</p>
 <ul class="cities styles">{tiles}</ul>
 </div></section>"""
-    write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, stoner, doom et grunge, style par style.", body))
+    write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, hardcore, stoner, doom et grunge, style par style.", body))
     for f, bs in by_fam.items():
         bs = sorted(bs, key=lambda b: b["rang"])
         nom, intro = STYLE_TXT[f]
@@ -616,6 +624,10 @@ def build():
 </div></section>"""
         write(f"/styles/{STYLE_SLUG[f]}/", page(f"/styles/{STYLE_SLUG[f]}/", titre,
                                                  f"{len(bs)} groupes de {nom} français et francophones, avec leurs vidéos et leur ville, présentés sur Projotirock.", body))
+
+    (DIST / "styles/punk-hardcore").mkdir(parents=True, exist_ok=True)
+    (DIST / "styles/punk-hardcore/index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+        '<link rel="canonical" href="/styles/punk/"><meta http-equiv="refresh" content="0; url=/styles/punk/"><a href="/styles/punk/">Punk</a>', encoding="utf-8")
 
     # Festivals
     fests, nogeo_f = [], []
