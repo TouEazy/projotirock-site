@@ -352,6 +352,10 @@ def base_url():
     return f"https://{d}" if d else ""
 
 
+# Mesure d'audience GoatCounter : sans cookie, sans donnée personnelle
+GOAT = '<script data-goatcounter="https://projotirock.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
+
+
 def page(path, title, desc, body, head="", scripts=""):
     nav = "".join(f'<a href="{h}"{" aria-current=page" if (h == "/" and path == "/") or (h != "/" and path.startswith(h)) else ""}>{t}</a>' for h, t in NAV)
     canon = f'<link rel="canonical" href="{base_url()}{path}">' if base_url() else ""
@@ -380,6 +384,7 @@ def page(path, title, desc, body, head="", scripts=""):
 </div></footer>
 <script src="/assets/video.js" defer></script>
 {scripts}
+{"" if path.startswith("/rapport") else GOAT}
 </body></html>"""
 
 
@@ -659,7 +664,8 @@ def build():
 <h1 class="ptitle">Mentions légales</h1>
 <h2>Éditeur</h2><p>{ed}<br>Contact : {ct}</p>
 <h2>Hébergement</h2><p>{esc(CFG["hebergeur"])}</p>
-<h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. Le site lui-même ne dépose aucun cookie et n'utilise aucun outil de mesure d'audience.</p>
+<h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. Le site lui-même ne dépose aucun cookie.</p>
+<h2>Mesure d'audience</h2><p>Le site compte ses visites avec <a href="https://www.goatcounter.com/" rel="noopener">GoatCounter</a>, un outil libre et respectueux de la vie privée : aucun cookie, aucun suivi d'une page ou d'un site à l'autre, aucune donnée personnelle conservée. Seules des statistiques anonymes sont enregistrées (pages vues, site de provenance, pays, type d'appareil). Elles servent uniquement à savoir quelles pages intéressent les visiteurs.</p>
 <h2>Fond de carte</h2><p>Contours des départements : IGN / INSEE, Licence Ouverte (via france-geojson). Pays : Natural Earth, domaine public.</p>
 <h2>Droits</h2><p>Les noms, visuels et musiques des groupes appartiennent à leurs auteurs. Un groupe qui souhaite modifier ou retirer sa fiche peut le demander via la page <a href="/a-propos/">À propos</a>.</p>
 </div></section>"""
