@@ -94,6 +94,7 @@ dd i.f{margin-right:8px}
 .cities a{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .cities a:hover b{color:var(--red)}
 .cities span{color:var(--mute);font-variant-numeric:tabular-nums}
+.styles b{display:inline-flex;align-items:center;gap:8px}
 
 /* Vidéos (chargées au clic) */
 .yt{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;cursor:pointer}
@@ -140,7 +141,8 @@ dd i.f{margin-right:8px}
   .top{position:static}
   .azbar{top:0}
 }
-@media (max-width:520px){.figs{gap:20px}.top nav{gap:2px 11px;font-size:14px}}
+@media (max-width:520px){.figs{gap:20px}.top nav{gap:2px 10px;font-size:14px}}
+@media (max-width:420px){.top nav{gap:2px 8px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Festivals */

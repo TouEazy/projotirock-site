@@ -110,6 +110,10 @@
     st.city = b.dataset.c; st.dep = null; st.n = 60; render(); map.setView([+b.dataset.la, +b.dataset.lo], 7);
   });
 
+  // Lien depuis une page de style : /?style=stoner
+  var pf = new URLSearchParams(location.search).get('style');
+  if (pf && FAM[pf]) st.f = pf;
+
   Promise.all([fetch('/assets/fond-carte.json').then(function (r) { return r.json(); }), fetch('/assets/groupes.json').then(function (r) { return r.json(); })])
     .then(function (res) { drawBase(res[0]); ALL = res[1]; render(); })
     .catch(function () { $('list').innerHTML = '<li class="muted">Impossible de charger la carte.</li>'; });

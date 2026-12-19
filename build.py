@@ -275,6 +275,17 @@ FAMS = ["Rock", "Metal", "Punk / Hardcore", "Stoner", "Doom", "Grunge"]
 FAMCLS = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge", "Non précisé": "autre"}
 
 
+STYLE_SLUG = {"Rock": "rock", "Metal": "metal", "Punk / Hardcore": "punk-hardcore", "Stoner": "stoner", "Doom": "doom", "Grunge": "grunge"}
+STYLE_TXT = {
+    "Rock": ("rock", "Du rock'n'roll au rock alternatif, du garage au rock progressif : les groupes de rock de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Metal": ("metal", "Heavy, thrash, death, black, metalcore, djent, metal symphonique ou progressif : les groupes de metal de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Punk / Hardcore": ("punk et hardcore", "Punk rock, punk mélodique, hardcore, ska punk, crossover : les groupes punk et hardcore de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Stoner": ("stoner", "Stoner rock, desert rock, heavy psyché et fuzz à fond : les groupes de stoner de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Doom": ("doom et sludge", "Riffs lents et lourds, doom, sludge et post-doom : les groupes de doom de la scène française et francophone présentés sur la chaîne Projotirock."),
+    "Grunge": ("grunge", "L'héritage des années 90, du grunge au shoegaze : les groupes grunge de la scène française et francophone présentés sur la chaîne Projotirock."),
+}
+
+
 def slugify(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "groupe"
@@ -344,7 +355,7 @@ def prepare():
 
 # ---------- Gabarits ----------
 
-NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/lieux/", "Lieux"), ("/a-propos/", "À propos")]
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/styles/", "Styles"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/lieux/", "Lieux"), ("/a-propos/", "À propos")]
 
 
 def base_url():
@@ -486,7 +497,7 @@ def build():
 <section class="band"><div class="wrap fiche">
 <div class="fmain">{vids}</div>
 <aside class="fside">
-<p class="crumb"><a href="/groupes/">Groupes</a> / {esc(b["famille"])}</p>
+<p class="crumb"><a href="/groupes/">Groupes</a> / {f'<a href="/styles/{STYLE_SLUG[b["famille"]]}/">{esc(b["famille"])}</a>' if b["famille"] in STYLE_SLUG else esc(b["famille"])}</p>
 <h1>{esc(b["nom"])}</h1>
 <dl class="facts"><div><dt>Ville</dt><dd>{ville_html}</dd></div><div><dt>Genre</dt><dd><i class="f {FAMCLS[b["famille"]]}"></i>{esc(b["genre"] or b["famille"])}</dd></div></dl>
 {statut}
@@ -567,6 +578,39 @@ def build():
 </div></section>"""
         write(f"/villes/{city_slug[c]}/", page(f"/villes/{city_slug[c]}/", f"Groupes de rock, metal et punk de {c}",
                                                 f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
+
+    # Styles (une page par famille)
+    by_fam = defaultdict(list)
+    for b in bands:
+        if b["famille"] in STYLE_SLUG:
+            by_fam[b["famille"]].append(b)
+    tiles = "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/"><b><i class="f {FAMCLS[f]}"></i>{esc(f)}</b><span>{len(by_fam[f])}</span></a></li>' for f in FAMS if by_fam[f])
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Les styles <small>{len(bands)} groupes</small></h1>
+<p class="lead">Chaque groupe est rangé dans une grande famille d'après le genre annoncé dans sa vidéo.</p>
+<ul class="cities styles">{tiles}</ul>
+</div></section>"""
+    write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, metal, punk, stoner, doom et grunge français, style par style.", body))
+    for f, bs in by_fam.items():
+        bs = sorted(bs, key=lambda b: b["rang"])
+        nom, intro = STYLE_TXT[f]
+        cs = Counter(b["ville"] for b in bs if b["ville"])
+        top = "".join(f'<li><a href="/villes/{city_slug[c]}/"><b>{esc(c)}</b><span>{n}</span></a></li>' for c, n in cs.most_common(12))
+        autres = " · ".join(f'<a href="/styles/{STYLE_SLUG[o]}/">{esc(o)}</a>' for o in FAMS if o != f and by_fam[o])
+        body = f"""<section class="band"><div class="wrap">
+<p class="crumb"><a href="/styles/">Styles</a></p>
+<h1 class="ptitle">Groupes de {esc(nom)} français <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
+<p class="lead">{esc(intro)}</p>
+<p><a class="btn" href="/?style={FAMCLS[f]}">Voir sur la carte</a></p>
+<h2 class="sec small">Les dernières découvertes</h2>
+<div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["ville"])}{" · " + esc(b["genre"]) if b["genre"] else ""}</span></a></article>' for b in bs[:8])}</div>
+{f'<h2 class="sec small">Les villes du {esc(nom)}</h2><ul class="cities">{top}</ul>' if top else ''}
+<h2 class="sec small">Tous les groupes de {esc(nom)}</h2>
+<ul class="blist cols">{''.join(band_li(b) for b in sorted(bs, key=lambda b: norm(b["nom"])))}</ul>
+<p class="muted">Autres styles : {autres}</p>
+</div></section>"""
+        write(f"/styles/{STYLE_SLUG[f]}/", page(f"/styles/{STYLE_SLUG[f]}/", f"Groupes de {nom} français",
+                                                 f"{len(bs)} groupes de {nom} français et francophones, avec leurs vidéos et leur ville, présentés sur Projotirock.", body))
 
     # Festivals
     fests, nogeo_f = [], []
@@ -681,7 +725,7 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + ["/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
@@ -690,6 +734,8 @@ def build():
     for f in (ROOT / "racine").glob("*"):
         if f.is_file():
             shutil.copy(f, DIST / f.name)
+    nl = Counter(k for b in bands for k, u in b["liens"].items() if u.startswith("http"))
+    print("Liens remplis : " + (", ".join(f"{LINK_LABELS[k]} {n}" for k, n in nl.items()) or "aucun"))
     print(f"OK : {len(bands)} groupes, {len(by_city)} villes, {len(rss)} vidéos RSS.")
     for r in RAPPORT:
         print(" -", r[:300])
