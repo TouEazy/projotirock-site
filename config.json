@@ -14,5 +14,11 @@
   "google_sheet_document": [
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSq--4Q8Wp1mD_soAO_NTRQoAsKACj7jwUT8Qt3UICcoX8RJkwUJBrTceCyoijMiQ/pub",
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vQkEFPXl7vZ0C_-9JICwXTsYhJOmsBcGHM5cizfqAL1gIWJo-12BgHS2UV7eMZbe35Wwes58hfOq5Uh/pub"
-  ]
+  ],
+  "reseaux": {
+    "YouTube": "https://www.youtube.com/@LeProjotirock",
+    "Facebook": "https://www.facebook.com/Projotirock",
+    "Instagram": "https://www.instagram.com/projotirock01/",
+    "Twitch": "https://www.twitch.tv/projotirock"
+  }
 }

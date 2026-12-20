@@ -337,6 +337,20 @@ def sous_style(fam, genre):
 SOUS_SLUG = {nom: slug for subs in SOUS.values() for nom, slug, _, _ in subs}
 SOUS_TXT = {nom: intro for subs in SOUS.values() for nom, _, _, intro in subs}
 
+ICONES = {
+    "YouTube": '<path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/>',
+    "Facebook": '<path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.3H7.7V14h2.7v8z"/>',
+    "Instagram": '<path d="M12 3c-2.4 0-2.7 0-3.7.1-1 0-1.6.2-2.2.4-.6.2-1.1.6-1.6 1.1S3.7 5.6 3.5 6.1c-.2.6-.4 1.2-.4 2.2C3 9.3 3 9.6 3 12s0 2.7.1 3.7c0 1 .2 1.6.4 2.2.2.6.6 1.1 1.1 1.6s1 .8 1.6 1.1c.6.2 1.2.4 2.2.4 1 .1 1.3.1 3.7.1s2.7 0 3.7-.1c1 0 1.6-.2 2.2-.4.6-.2 1.1-.6 1.6-1.1s.8-1 1.1-1.6c.2-.6.4-1.2.4-2.2.1-1 .1-1.3.1-3.7s0-2.7-.1-3.7c0-1-.2-1.6-.4-2.2-.2-.6-.6-1.1-1.1-1.6s-1-.8-1.6-1.1c-.6-.2-1.2-.4-2.2-.4C14.7 3 14.4 3 12 3zm0 1.6c2.4 0 2.6 0 3.6.1.9 0 1.4.2 1.7.3.4.2.7.4 1 .7.3.3.5.6.7 1 .1.3.3.8.3 1.7.1 1 .1 1.2.1 3.6s0 2.6-.1 3.6c0 .9-.2 1.4-.3 1.7-.2.4-.4.7-.7 1-.3.3-.6.5-1 .7-.3.1-.8.3-1.7.3-1 .1-1.2.1-3.6.1s-2.6 0-3.6-.1c-.9 0-1.4-.2-1.7-.3-.4-.2-.7-.4-1-.7-.3-.3-.5-.6-.7-1-.1-.3-.3-.8-.3-1.7-.1-1-.1-1.2-.1-3.6s0-2.6.1-3.6c0-.9.2-1.4.3-1.7.2-.4.4-.7.7-1 .3-.3.6-.5 1-.7.3-.1.8-.3 1.7-.3 1-.1 1.2-.1 3.6-.1zm0 2.8a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zM12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z"/>',
+    "Twitch": '<path d="M4.3 2 3 5.4v13.8h4.6V22h2.6l2.8-2.8h3.7L22 14V2zm16 11.2-2.9 2.9h-4.6L10.3 18.6v-2.5H6.4V3.7h13.9zM15.7 6.9h1.7v5h-1.7zm-4.6 0h1.7v5h-1.7z"/>',
+}
+
+
+def reseaux_html(cls):
+    liens = "".join(f'<a href="{esc(u)}" target="_blank" rel="noopener" aria-label="{n}" title="{n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">{ICONES[n]}</svg></a>'
+                    for n, u in CFG.get("reseaux", {}).items() if n in ICONES)
+    return f'<div class="{cls}">{liens}</div>' if liens else ""
+
+
 
 def slugify(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -443,10 +457,12 @@ def page(path, title, desc, body, head="", scripts=""):
 <header class="top"><div class="wrap">
 <a class="logo" href="/"><img src="/assets/logo-96.png" alt="" width="46" height="46"><span>PROJOTI<em>R</em>OCK</span></a>
 <nav>{nav}</nav>
+{reseaux_html("social top-social")}
 </div></header>
 <main>{body}</main>
 <footer class="foot"><div class="wrap">
 <p><b>Projotirock</b> : un coup de projo sur les groupes de rock, metal et punk de la scène française et francophone.</p>
+{reseaux_html("social")}
 <p><a href="{esc(CFG['url_chaine'])}">La chaîne YouTube</a> · <a href="/a-propos/#proposer">Proposer un groupe</a> · <a href="/mentions-legales/">Mentions légales</a></p>
 </div></footer>
 <script src="/assets/video.js" defer></script>
@@ -802,6 +818,8 @@ def build():
 <h1 class="ptitle">À propos</h1>
 <p class="lead">Projotirock, c'est un coup de projo sur des groupes de rock français qui n'ont pas pignon sur rue.</p>
 <p>Depuis des années, la chaîne présente des groupes de la scène française et francophone : rock, metal, punk, stoner, et tout ce qui fait du bruit entre les deux. Ce site rassemble toutes ces vidéos sur une carte pour découvrir la scène près de chez soi.</p>
+<h2 id="suivre">Suivre Projotirock</h2>
+{reseaux_html("social big")}
 <h2 id="proposer">Proposer un groupe</h2>
 <p>Ton groupe, ou un groupe que tu aimes, mérite un coup de projo ?</p>
 {propose}
