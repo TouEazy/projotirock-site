@@ -294,6 +294,41 @@ STYLE_TXT = {
 }
 
 
+# Sous-styles (Metal et Rock), déduits du genre annoncé : (nom, slug, regex, intro)
+SOUS = {
+    "Metal": [
+        ("Black metal", "black-metal", r"black", "Ambiances glaciales, blast beats et chant écorché : le black metal sous toutes ses formes, atmosphérique, symphonique ou dépressif."),
+        ("Death metal", "death-metal", r"death(?!core)|brutal", "Riffs massifs et growls : death metal old school, mélodique, technique ou brutal."),
+        ("Thrash metal", "thrash-metal", r"thrash|crossover", "Riffs rapides et tranchants : le thrash metal, du heavy thrash au crossover."),
+        ("Metalcore et deathcore", "metalcore", r"metalcore|deathcore|post.?hardcore|hardcore|core\b|screamo", "Breakdowns et refrains qui frappent : metalcore, deathcore, metal hardcore et post-hardcore."),
+        ("Metal progressif et post-metal", "metal-progressif", r"prog|djent|post.?metal|post.?rock|avant|technique|instrumental|atmo|math", "Structures complexes et grandes envolées : metal progressif, djent, post-metal et metal avant-gardiste."),
+        ("Metal symphonique, folk et gothique", "metal-symphonique", r"sympho|folk|goth|opera|epic|celt", "Orchestrations, mélodies et ambiances sombres : metal symphonique, folk metal et metal gothique."),
+        ("Heavy, power et glam metal", "heavy-metal", r"heavy|power|glam|speed|hard", "Le metal classique : heavy metal, power metal, speed et glam."),
+        ("Metal moderne, alternatif et neo", "metal-moderne", r"altern|neo|nu.?metal|modern|fusion|indus|electro|rap|groove|synth|horror|dark|mix", "Le metal d'aujourd'hui : metal alternatif, neo metal, groove, indus, électro et fusion."),
+    ],
+    "Rock": [
+        ("Hard rock et heavy rock", "hard-rock", r"hard|heavy|sleaze|power rock|shock|glam", "Guitares saturées et refrains à reprendre en chœur : hard rock, heavy rock, hard FM et sleaze."),
+        ("Blues rock et rock sudiste", "blues-rock", r"blues|sudiste|southern|soul", "Les racines du rock : blues rock, heavy blues et rock sudiste."),
+        ("Rock progressif et post-rock", "rock-progressif", r"prog|post.?rock|math|instrumental", "Morceaux au long cours et constructions ambitieuses : rock progressif, post-rock et math rock."),
+        ("Rock garage, psyché et rock'n'roll", "rock-garage", r"garage|psych|n.?roll|rock'?n|70|surf|occult|rock steady", "Énergie brute et son vintage : rock garage, rock psyché, rock'n'roll et rock 70's."),
+        ("Folk et rock celtique", "folk-celtique", r"folk|celt|gallo", "Cornemuses, violons et guitares : folk rock et rock celtique."),
+        ("Pop rock, électro et indé", "pop-rock", r"pop|electro|électro|trip|ind[iée]|brit|wool|poésie", "Mélodies accrocheuses et touches électroniques : pop rock, rock indé et électro rock."),
+        ("Rock alternatif", "rock-alternatif", r"altern|fusion|dark|goth|screamo|rage", "Le rock alternatif, de la fusion au dark rock."),
+    ],
+}
+
+
+def sous_style(fam, genre):
+    g = (genre or "").lower()
+    for nom, slug, rx, _ in SOUS.get(fam, []):
+        if re.search(rx, g): return nom
+    return None
+
+
+SOUS_SLUG = {nom: slug for subs in SOUS.values() for nom, slug, _, _ in subs}
+SOUS_TXT = {nom: intro for subs in SOUS.values() for nom, _, _, intro in subs}
+
+
 def slugify(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "groupe"
@@ -334,7 +369,7 @@ def prepare():
             if ville and not g:
                 missing_city.add(ville)
             b = bands[key] = {
-                "nom": name, "ville": ville, "genre": genre, "famille": fam, "rang": rank,
+                "nom": name, "ville": ville, "genre": genre, "famille": fam, "sous": sous_style(fam, genre), "rang": rank,
                 "statut": col(r, "Statut") or "Actif", "geo": g, "videos": [],
                 "liens": {k: col(r, k) for k in ["Chaîne YouTube du groupe", "Instagram", "Facebook", "Bandcamp", "Spotify / Deezer", "Site officiel"] if col(r, k)},
             }
@@ -509,7 +544,7 @@ def build():
 <section class="band"><div class="wrap fiche">
 <div class="fmain">{vids}</div>
 <aside class="fside">
-<p class="crumb"><a href="/groupes/">Groupes</a> / {f'<a href="/styles/{STYLE_SLUG[b["famille"]]}/">{esc(b["famille"])}</a>' if b["famille"] in STYLE_SLUG else esc(b["famille"])}</p>
+<p class="crumb"><a href="/groupes/">Groupes</a> / {f'<a href="/styles/{STYLE_SLUG[b["famille"]]}/">{esc(b["famille"])}</a>' if b["famille"] in STYLE_SLUG else esc(b["famille"])}{f' / <a href="/styles/{STYLE_SLUG[b["famille"]]}/{SOUS_SLUG[b["sous"]]}/">{esc(b["sous"])}</a>' if b.get("sous") else ""}</p>
 <h1>{esc(b["nom"])}</h1>
 <dl class="facts"><div><dt>Ville</dt><dd>{ville_html}</dd></div><div><dt>Genre</dt><dd><i class="f {FAMCLS[b["famille"]]}"></i>{esc(b["genre"] or b["famille"])}</dd></div></dl>
 {statut}
@@ -592,6 +627,7 @@ def build():
                                                 f"Les {len(bs)} groupes de {c} présentés sur Projotirock.", body))
 
     # Styles (une page par famille)
+    sous_urls = []
     by_fam = defaultdict(list)
     for b in bands:
         if b["famille"] in STYLE_SLUG:
@@ -603,6 +639,38 @@ def build():
 <ul class="cities styles">{tiles}</ul>
 </div></section>"""
     write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, hardcore, stoner, doom et grunge, style par style.", body))
+    def sous_html(f, bs):
+        if f not in SOUS: return ""
+        cnt = Counter(b["sous"] for b in bs if b.get("sous"))
+        reste = len(bs) - sum(cnt.values())
+        li = "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/{slug}/"><b>{esc(nom)}</b><span>{cnt[nom]}</span></a></li>' for nom, slug, _, _ in SOUS[f] if cnt[nom])
+        return (f'<h2 class="sec small">Par sous-style</h2><ul class="cities styles">{li}</ul>'
+                + (f'<p class="muted">{reste} groupe{"s" if reste > 1 else ""} annoncé{"s" if reste > 1 else ""} simplement « {esc(STYLE_TXT[f][0])} » ne sont rangés dans aucun sous-style.</p>' if reste else ""))
+
+    for f, subs in SOUS.items():
+        fb = sorted(by_fam.get(f, []), key=lambda b: b["rang"])
+        present = [(n, sl) for n, sl, _, _ in subs if any(b.get("sous") == n for b in fb)]
+        for nom, slug in present:
+            bs = [b for b in fb if b.get("sous") == nom]
+            url = f"/styles/{STYLE_SLUG[f]}/{slug}/"
+            titre = f"{nom} : les groupes français et francophones"
+            autres = " · ".join(f'<a href="/styles/{STYLE_SLUG[f]}/{sl}/">{esc(n)}</a>' for n, sl in present if n != nom)
+            cs = Counter(b["ville"] for b in bs if b["ville"])
+            top = "".join(f'<li><a href="/villes/{city_slug[c]}/"><b>{esc(c)}</b><span>{n}</span></a></li>' for c, n in cs.most_common(12))
+            body = f"""<section class="band"><div class="wrap">
+<p class="crumb"><a href="/styles/">Styles</a> / <a href="/styles/{STYLE_SLUG[f]}/">{esc(f)}</a></p>
+<h1 class="ptitle">{esc(nom)} <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
+<p class="lead">{esc(SOUS_TXT[nom])} Les groupes de la scène française et francophone présentés sur la chaîne Projotirock.</p>
+<h2 class="sec small">Les dernières découvertes</h2>
+<div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["ville"])}{" · " + esc(b["genre"]) if b["genre"] else ""}</span></a></article>' for b in bs[:8])}</div>
+{f'<h2 class="sec small">Les villes</h2><ul class="cities">{top}</ul>' if top else ''}
+<h2 class="sec small">Tous les groupes</h2>
+<ul class="blist cols">{''.join(band_li(b) for b in sorted(bs, key=lambda b: norm(b["nom"])))}</ul>
+<p class="muted">Autres sous-styles du {esc(f.lower())} : {autres}</p>
+</div></section>"""
+            write(url, page(url, titre, f"{len(bs)} groupes ({nom.lower()}) de la scène française et francophone, avec leurs vidéos et leur ville, présentés sur Projotirock.", body))
+            sous_urls.append(url)
+
     for f, bs in by_fam.items():
         bs = sorted(bs, key=lambda b: b["rang"])
         nom, intro = STYLE_TXT[f]
@@ -615,6 +683,7 @@ def build():
 <h1 class="ptitle">{esc(titre)} <small>{len(bs)} groupe{"s" if len(bs) > 1 else ""}</small></h1>
 <p class="lead">{esc(intro)}</p>
 <p><a class="btn" href="/?style={FAMCLS[f]}">Voir sur la carte</a></p>
+{sous_html(f, bs)}
 <h2 class="sec small">Les dernières découvertes</h2>
 <div class="grid4">{''.join(f'<article class="card">{video_card(b["videos"][0]["id"], b["videos"][0]["titre"])}<a href="/groupes/{b["slug"]}/"><b>{esc(b["nom"])}</b><span>{esc(b["ville"])}{" · " + esc(b["genre"]) if b["genre"] else ""}</span></a></article>' for b in bs[:8])}</div>
 {f'<h2 class="sec small">Les villes du {esc(nom)}</h2><ul class="cities">{top}</ul>' if top else ''}
@@ -742,7 +811,7 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + ["/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + sous_urls + ["/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
