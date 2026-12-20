@@ -533,7 +533,8 @@ def build():
     home = f"""
 <section class="hero band"><div class="wrap">
 <div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
-<p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p></div>
+<p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p>
+<div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}</div></div>
 <dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
 </div></section>
 <section class="band mapzone"><div class="wrap mapgrid">
