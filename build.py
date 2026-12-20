@@ -637,6 +637,7 @@ def build():
 <h1 class="ptitle">Les styles <small>{len(bands)} groupes</small></h1>
 <p class="lead">Chaque groupe est rangé dans une grande famille d'après le genre annoncé dans sa vidéo.</p>
 <ul class="cities styles">{tiles}</ul>
+{"".join(f'<h2 class="sec small">Les sous-styles du {f.lower()}</h2><ul class="cities styles">' + "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/{sl}/"><b><i class="f {FAMCLS[f]}"></i>{esc(n)}</b><span>{sum(1 for b in by_fam[f] if b.get("sous") == n)}</span></a></li>' for n, sl, _, _ in SOUS[f] if any(b.get("sous") == n for b in by_fam[f])) + '</ul>' for f in ("Rock", "Metal") if by_fam.get(f))}
 </div></section>"""
     write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, hardcore, stoner, doom et grunge, style par style.", body))
     def sous_html(f, bs):
