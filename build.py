@@ -306,6 +306,15 @@ SOUS = {
         ("Heavy, power et glam metal", "heavy-metal", r"heavy|power|glam|speed|hard", "Le metal classique : heavy metal, power metal, speed et glam."),
         ("Metal moderne, alternatif et neo", "metal-moderne", r"altern|neo|nu.?metal|modern|fusion|indus|electro|rap|groove|synth|horror|dark|mix", "Le metal d'aujourd'hui : metal alternatif, neo metal, groove, indus, électro et fusion."),
     ],
+    "Punk": [
+        ("Ska punk et punk festif", "ska-punk", r"ska|festif|musette", "Cuivres, skank et bonne humeur : ska punk et punk festif."),
+        ("Punk folk et celtique", "punk-folk", r"folk|celt", "Violons, cornemuses et pogos : punk folk et punk celtique."),
+        ("Oi! et street punk", "oi", r"\boi\b|street", "Le punk de la rue : Oi! et street punk."),
+        ("Pop punk et punk mélodique", "pop-punk", r"pop.?punk|m[ée]lodique|skate", "Refrains accrocheurs et tempo rapide : pop punk, punk mélodique et skate punk."),
+        ("Post-punk, cold et synth punk", "post-punk", r"post.?punk|cold|synth|[ée]lectro|noise", "Basses en avant et ambiances froides : post-punk, cold wave, synth punk et noise."),
+        ("Punk'n'roll, garage et rockabilly", "punk-n-roll", r"n.?roll|garage|rockabilly|psychobilly", "Le punk qui swingue : punk'n'roll, garage punk et psychobilly."),
+        ("Punk rock", "punk-rock", r".", "Le punk rock dans ce qu'il a de plus direct : trois accords, de l'énergie et des textes qui cognent."),
+    ],
     "Rock": [
         ("Hard rock et heavy rock", "hard-rock", r"hard|heavy|sleaze|power rock|shock|glam", "Guitares saturées et refrains à reprendre en chœur : hard rock, heavy rock, hard FM et sleaze."),
         ("Blues rock et rock sudiste", "blues-rock", r"blues|sudiste|southern|soul", "Les racines du rock : blues rock, heavy blues et rock sudiste."),
@@ -632,12 +641,24 @@ def build():
     for b in bands:
         if b["famille"] in STYLE_SLUG:
             by_fam[b["famille"]].append(b)
-    tiles = "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/"><b><i class="f {FAMCLS[f]}"></i>{esc(f)}</b><span>{len(by_fam[f])}</span></a></li>' for f in FAMS if by_fam[f])
+    def tile(url, nom, cls, n, gros=False):
+        return f'<li{" class=\"main\"" if gros else ""}><a href="{url}"><b><i class="f {cls}"></i>{esc(nom)}</b><span>{n}</span></a></li>'
+    GROUPES = [("Rock", "Rock", ["Rock français", "Stoner", "Grunge"]),
+               ("Metal", "Metal", ["Doom"]),
+               ("Punk", "Punk et hardcore", ["Hardcore"])]
+    blocs = ""
+    for f, titre_bloc, proches in GROUPES:
+        if not by_fam.get(f): continue
+        li = tile(f"/styles/{STYLE_SLUG[f]}/", f"Tout le {f.lower()}", FAMCLS[f], len(by_fam[f]), True)
+        li += "".join(tile(f"/styles/{STYLE_SLUG[f]}/{sl}/", n, FAMCLS[f], sum(1 for b in by_fam[f] if b.get("sous") == n))
+                      for n, sl, _, _ in SOUS.get(f, []) if any(b.get("sous") == n for b in by_fam[f]))
+        li += "".join(tile(f"/styles/{STYLE_SLUG[o]}/", o, FAMCLS[o], len(by_fam[o])) for o in proches if by_fam.get(o))
+        total = len(by_fam[f]) + sum(len(by_fam.get(o, [])) for o in proches)
+        blocs += f'<h2 class="sec famh">{esc(titre_bloc)} <small>{total} groupes</small></h2><ul class="cities styles">{li}</ul>'
     body = f"""<section class="band"><div class="wrap">
 <h1 class="ptitle">Les styles <small>{len(bands)} groupes</small></h1>
-<p class="lead">Chaque groupe est rangé dans une grande famille d'après le genre annoncé dans sa vidéo.</p>
-<ul class="cities styles">{tiles}</ul>
-{"".join(f'<h2 class="sec small">Les sous-styles du {f.lower()}</h2><ul class="cities styles">' + "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/{sl}/"><b><i class="f {FAMCLS[f]}"></i>{esc(n)}</b><span>{sum(1 for b in by_fam[f] if b.get("sous") == n)}</span></a></li>' for n, sl, _, _ in SOUS[f] if any(b.get("sous") == n for b in by_fam[f])) + '</ul>' for f in ("Rock", "Metal") if by_fam.get(f))}
+<p class="lead">Chaque groupe est rangé d'après le genre annoncé dans sa vidéo : trois grandes familles, puis les sous-styles.</p>
+{blocs}
 </div></section>"""
     write("/styles/", page("/styles/", "Les styles", "Les groupes de rock, rock français, metal, punk, hardcore, stoner, doom et grunge, style par style.", body))
     def sous_html(f, bs):
@@ -645,6 +666,7 @@ def build():
         cnt = Counter(b["sous"] for b in bs if b.get("sous"))
         reste = len(bs) - sum(cnt.values())
         li = "".join(f'<li><a href="/styles/{STYLE_SLUG[f]}/{slug}/"><b>{esc(nom)}</b><span>{cnt[nom]}</span></a></li>' for nom, slug, _, _ in SOUS[f] if cnt[nom])
+        li += "".join(f'<li><a href="/styles/{STYLE_SLUG[o]}/"><b><i class="f {FAMCLS[o]}"></i>{esc(o)}</b><span>{len(by_fam[o])}</span></a></li>' for o in dict((g[0], g[2]) for g in GROUPES).get(f, []) if by_fam.get(o))
         return (f'<h2 class="sec small">Par sous-style</h2><ul class="cities styles">{li}</ul>'
                 + (f'<p class="muted">{reste} groupe{"s" if reste > 1 else ""} annoncé{"s" if reste > 1 else ""} simplement « {esc(STYLE_TXT[f][0])} » ne sont rangés dans aucun sous-style.</p>' if reste else ""))
 

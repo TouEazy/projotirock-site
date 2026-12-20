@@ -95,6 +95,8 @@ dd i.f{margin-right:8px}
 .cities a:hover b{color:var(--red)}
 .cities span{color:var(--mute);font-variant-numeric:tabular-nums}
 .styles b{display:inline-flex;align-items:center;gap:8px}
+.styles li.main b{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+.famh{margin-top:44px}.famh small{font:500 15px Archivo,sans-serif;opacity:.7;margin-left:6px;letter-spacing:0}
 
 /* Vidéos (chargées au clic) */
 .yt{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;cursor:pointer}
