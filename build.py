@@ -643,8 +643,8 @@ def build():
             by_fam[b["famille"]].append(b)
     def tile(url, nom, cls, n, gros=False):
         return f'<li{" class=\"main\"" if gros else ""}><a href="{url}"><b><i class="f {cls}"></i>{esc(nom)}</b><span>{n}</span></a></li>'
-    GROUPES = [("Rock", "Rock", ["Rock français", "Stoner", "Grunge"]),
-               ("Metal", "Metal", ["Doom"]),
+    GROUPES = [("Rock", "Rock", ["Rock français", "Stoner"]),
+               ("Metal", "Metal", ["Doom", "Grunge"]),
                ("Punk", "Punk et hardcore", ["Hardcore"])]
     blocs = ""
     for f, titre_bloc, proches in GROUPES:
