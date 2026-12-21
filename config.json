@@ -20,5 +20,25 @@
     "Facebook": "https://www.facebook.com/Projotirock",
     "Instagram": "https://www.instagram.com/projotirock01/",
     "Twitch": "https://www.twitch.tv/projotirock"
-  }
+  },
+  "annonces_fixes": [
+    {
+      "debut": "21/12/2026",
+      "fin": "26/12/2026",
+      "message": "🎄 La chaîne fait une petite pause pour les fêtes : joyeux Noël à toutes et à tous !",
+      "lien": "pause"
+    },
+    {
+      "debut": "27/12/2026",
+      "fin": "31/12/2026",
+      "message": "🥂 La chaîne est en pause : passez de bonnes fêtes de fin d'année, on revient très vite !",
+      "lien": "pause"
+    },
+    {
+      "debut": "01/01/2027",
+      "fin": "03/01/2027",
+      "message": "🎉 Bonne année 2027 ! Retour des découvertes rock très bientôt.",
+      "lien": "pause"
+    }
+  ]
 }

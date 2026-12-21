@@ -186,3 +186,4 @@ li.fest{padding:10px 0;border-bottom:1px solid var(--line)}
 .infos button:hover{opacity:1}
 @media (max-width:520px){.infos .info{font-size:14px}}
 .infos .info.tw{background:#9146ff}
+.infos .info.fete{background:#1f5f3a}

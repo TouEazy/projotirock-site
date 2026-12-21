@@ -101,7 +101,11 @@ def date_iso(v):
 def read_annonces():
     out = []
     today = date.today().isoformat()
-    for r in read_csv("google_sheet_csv_annonces", "data/annonces.csv"):
+    lignes = list(read_csv("google_sheet_csv_annonces", "data/annonces.csv"))
+    # Annonces fixes de config.json (fêtes, pauses) : toujours prises en compte, même avec l'onglet.
+    lignes += [{"Début": a.get("debut", ""), "Fin": a.get("fin", ""), "Message": a.get("message", ""),
+                "Lien": a.get("lien", "")} for a in CFG.get("annonces_fixes", [])]
+    for r in lignes:
         r = {norm(k).strip(): (v or "").strip() for k, v in r.items() if k}
         msg = r.get("message", "")
         debut = date_iso(r.get("debut", ""))
@@ -112,6 +116,10 @@ def read_annonces():
         if fin < today:
             continue
         lien = r.get("lien", "")
+        if norm(lien).strip() == "pause":
+            # Ligne « pause » : coupe les annonces automatiques (vidéos, live) sur la période.
+            out.append({"d": debut, "f": fin, "m": msg, "l": "", "p": 1})
+            continue
         out.append({"d": debut, "f": fin, "m": msg, "l": lien if lien.startswith("http") else ""})
     print(f"Annonces actives ou à venir : {len(out)}")
     return out

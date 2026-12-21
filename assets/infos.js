@@ -15,9 +15,15 @@
   var auj = p.year + '-' + p.month + '-' + p.day;
   var msgs = [];
 
+  var pause = false;
   (cfg.annonces || []).forEach(function (a) {
-    if (a.d <= auj && auj <= a.f) msgs.push({ t: '📣 ' + a.m, l: a.l, k: 'a' + a.d + a.m });
+    if (a.d <= auj && auj <= a.f) {
+      if (a.p) pause = true;
+      var deco = /^[\u2600-\u27bf\ud83c-\udbff]/.test(a.m) ? '' : '📣 ';
+      msgs.push({ t: deco + a.m, l: a.l, k: 'a' + a.d + a.m, c: a.p ? 'fete' : '' });
+    }
   });
+  if (pause) jour = -1; // chaîne en pause : pas d'annonce vidéo ni live
   if (jour === 0 || jour === 3)
     msgs.push({ t: '🎬 Demain à 16h : un nouveau groupe à découvrir sur la chaîne Projotirock', l: cfg.chaine, k: 'v' + auj });
   if ((jour === 1 || jour === 4) && h < 16)
@@ -37,7 +43,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   box.innerHTML = msgs.map(function (m, i) {
     var txt = m.l ? '<a href="' + esc(m.l) + '" target="_blank" rel="noopener">' + esc(m.t) + ' <span>→</span></a>' : '<span>' + esc(m.t) + '</span>';
-    return '<div class="info"><div class="wrap">' + txt + '<button type="button" aria-label="Fermer" data-i="' + i + '">×</button></div></div>';
+    return '<div class="info' + (m.c ? ' ' + m.c : '') + '"><div class="wrap">' + txt + '<button type="button" aria-label="Fermer" data-i="' + i + '">×</button></div></div>';
   }).join('');
   box.hidden = false;
   box.addEventListener('click', function (e) {
