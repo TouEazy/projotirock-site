@@ -175,3 +175,14 @@ li.fest{padding:10px 0;border-bottom:1px solid var(--line)}
 .follow .social a{opacity:1}
 .follow .social a:nth-child(1){color:#e62117}.follow .social a:nth-child(2){color:#1877f2}.follow .social a:nth-child(3){color:#d6249f}.follow .social a:nth-child(4){color:#9146ff}
 .follow .social a:hover{transform:scale(1.12);color:inherit}
+
+/* Bandeau d'info */
+.infos .info{background:var(--red);color:#fff;font-weight:700}
+.infos .info+.info{border-top:1px solid rgba(255,255,255,.35)}
+.infos .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:9px}
+.infos a{color:#fff;text-decoration:none}.infos a:hover span{margin-left:4px}
+.infos a span{display:inline-block;transition:margin .15s}
+.infos button{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 4px;opacity:.85}
+.infos button:hover{opacity:1}
+@media (max-width:520px){.infos .info{font-size:14px}}
+.infos .info.tw{background:#9146ff}

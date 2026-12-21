@@ -27,7 +27,8 @@ def fetch(url, timeout=30):
 # Onglets du document publié, retrouvés par leur nom (insensible aux accents et majuscules)
 ONGLETS = {"google_sheet_csv_groupes": ("groupes", "groupe"), "google_sheet_csv_lieux": ("lieux", "lieu"),
            "google_sheet_csv_festivals": ("festivals", "festival"),
-           "google_sheet_csv_autres": ("autres videos", "autres", "autres video")}
+           "google_sheet_csv_autres": ("autres videos", "autres", "autres video"),
+           "google_sheet_csv_annonces": ("annonces", "annonce", "infos", "info")}
 _TABS = None
 
 
@@ -74,7 +75,7 @@ def read_csv(url_key, local):
             rows = list(csv.DictReader(io.StringIO(fetch(url))))
             print(f"[{url_key}] {len(rows)} lignes, colonnes : {list(rows[0].keys()) if rows else []}")
             # garde-fou : un lien cassé ou dépublié ne doit pas vider le site
-            if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu", "Lien", "ID vidéo")):
+            if not rows or not any(k in rows[0] for k in ("Groupe", "Type", "Festival", "Lieu", "Lien", "ID vidéo", "Message")):
                 raise ValueError("contenu inattendu (onglet dépublié ou colonnes renommées ?)")
             return rows
         except Exception as e:  # on essaie le lien suivant, puis la copie locale
@@ -82,6 +83,39 @@ def read_csv(url_key, local):
     if urls:
         RAPPORT.append(f"{url_key} : copie locale utilisée.")
     return list(csv.DictReader(open(ROOT / local, encoding="utf-8")))
+
+ANNONCES = []  # annonces ponctuelles (onglet « Annonces »), injectées dans chaque page
+
+
+def date_iso(v):
+    v = (v or "").strip()
+    m = re.match(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})", v)
+    if m:
+        j, mo, a = m.groups()
+        a = ("20" + a) if len(a) == 2 else a
+        return f"{a}-{int(mo):02d}-{int(j):02d}"
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", v)
+    return m.group(0) if m else ""
+
+
+def read_annonces():
+    out = []
+    today = date.today().isoformat()
+    for r in read_csv("google_sheet_csv_annonces", "data/annonces.csv"):
+        r = {norm(k).strip(): (v or "").strip() for k, v in r.items() if k}
+        msg = r.get("message", "")
+        debut = date_iso(r.get("debut", ""))
+        fin = date_iso(r.get("fin", "")) or debut
+        if not msg or not debut:
+            if msg: RAPPORT.append(f"Annonce sans date de début ignorée : {msg[:60]}")
+            continue
+        if fin < today:
+            continue
+        lien = r.get("lien", "")
+        out.append({"d": debut, "f": fin, "m": msg, "l": lien if lien.startswith("http") else ""})
+    print(f"Annonces actives ou à venir : {len(out)}")
+    return out
+
 
 
 def read_rss():
@@ -459,6 +493,9 @@ def page(path, title, desc, body, head="", scripts=""):
 <nav>{nav}</nav>
 {reseaux_html("social top-social")}
 </div></header>
+<div id="infos" class="infos" hidden></div>
+<script>window.PJR={json.dumps({"annonces": ANNONCES, "chaine": CFG["url_chaine"].rstrip("/") + "/videos", "twitch": CFG.get("reseaux", {}).get("Twitch", "")}, ensure_ascii=False)};</script>
+<script src="/assets/infos.js"></script>
 <main>{body}</main>
 <footer class="foot"><div class="wrap">
 <p><b>Projotirock</b> : un coup de projo sur les groupes de rock, metal et punk de la scène française et francophone.</p>
@@ -501,6 +538,7 @@ def write(path, html):
 # ---------- Génération ----------
 
 def build():
+    ANNONCES[:] = read_annonces()
     bands, autres = prepare()
     rss = read_rss()
     if DIST.exists():
