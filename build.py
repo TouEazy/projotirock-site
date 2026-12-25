@@ -95,7 +95,17 @@ def date_iso(v):
         a = ("20" + a) if len(a) == 2 else a
         return f"{a}-{int(mo):02d}-{int(j):02d}"
     m = re.match(r"(\d{4})-(\d{2})-(\d{2})", v)
-    return m.group(0) if m else ""
+    if m:
+        return m.group(0)
+    # « 5 janvier 2027 », « lundi 5 janv. 2027 », « janvier 2027 » (= le 1er)
+    mois = ["janv", "fev", "mars", "avr", "mai", "juin", "juil", "aout", "sept", "oct", "nov", "dec"]
+    t = norm(v)
+    m = re.search(r"(?:(\d{1,2})(?:er)?\s+)?([a-z]+)\.?\s+(\d{4})", t)
+    if m:
+        for i, mo in enumerate(mois):
+            if m.group(2).startswith(mo[:3]) and (mo != "mars" or m.group(2).startswith("mar")) and not (mo == "mai" and m.group(2).startswith("mar")):
+                return f"{m.group(3)}-{i + 1:02d}-{int(m.group(1) or 1):02d}"
+    return ""
 
 
 def read_annonces():
@@ -110,6 +120,8 @@ def read_annonces():
         msg = r.get("message", "")
         debut = date_iso(r.get("debut", ""))
         fin = date_iso(r.get("fin", "")) or debut
+        if msg and (not debut or fin < today):
+            print(f"  (ligne écartée : début={r.get('debut', '')!r}, fin={r.get('fin', '')!r}, message={msg[:50]!r})")
         if not msg or not debut:
             if msg: RAPPORT.append(f"Annonce sans date de début ignorée : {msg[:60]}")
             continue
