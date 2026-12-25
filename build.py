@@ -398,7 +398,14 @@ ICONES = {
     "Facebook": '<path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.3H7.7V14h2.7v8z"/>',
     "Instagram": '<path d="M12 3c-2.4 0-2.7 0-3.7.1-1 0-1.6.2-2.2.4-.6.2-1.1.6-1.6 1.1S3.7 5.6 3.5 6.1c-.2.6-.4 1.2-.4 2.2C3 9.3 3 9.6 3 12s0 2.7.1 3.7c0 1 .2 1.6.4 2.2.2.6.6 1.1 1.1 1.6s1 .8 1.6 1.1c.6.2 1.2.4 2.2.4 1 .1 1.3.1 3.7.1s2.7 0 3.7-.1c1 0 1.6-.2 2.2-.4.6-.2 1.1-.6 1.6-1.1s.8-1 1.1-1.6c.2-.6.4-1.2.4-2.2.1-1 .1-1.3.1-3.7s0-2.7-.1-3.7c0-1-.2-1.6-.4-2.2-.2-.6-.6-1.1-1.1-1.6s-1-.8-1.6-1.1c-.6-.2-1.2-.4-2.2-.4C14.7 3 14.4 3 12 3zm0 1.6c2.4 0 2.6 0 3.6.1.9 0 1.4.2 1.7.3.4.2.7.4 1 .7.3.3.5.6.7 1 .1.3.3.8.3 1.7.1 1 .1 1.2.1 3.6s0 2.6-.1 3.6c0 .9-.2 1.4-.3 1.7-.2.4-.4.7-.7 1-.3.3-.6.5-1 .7-.3.1-.8.3-1.7.3-1 .1-1.2.1-3.6.1s-2.6 0-3.6-.1c-.9 0-1.4-.2-1.7-.3-.4-.2-.7-.4-1-.7-.3-.3-.5-.6-.7-1-.1-.3-.3-.8-.3-1.7-.1-1-.1-1.2-.1-3.6s0-2.6.1-3.6c0-.9.2-1.4.3-1.7.2-.4.4-.7.7-1 .3-.3.6-.5 1-.7.3-.1.8-.3 1.7-.3 1-.1 1.2-.1 3.6-.1zm0 2.8a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zM12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0z"/>',
     "Twitch": '<path d="M4.3 2 3 5.4v13.8h4.6V22h2.6l2.8-2.8h3.7L22 14V2zm16 11.2-2.9 2.9h-4.6L10.3 18.6v-2.5H6.4V3.7h13.9zM15.7 6.9h1.7v5h-1.7zm-4.6 0h1.7v5h-1.7z"/>',
+    "Bandcamp": '<path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/>',
 }
+COEUR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg>'
+
+
+def soutien_html(cls="soutien", texte="Soutenir"):
+    u = CFG.get("soutien", "")
+    return f'<a class="{cls}" href="{esc(u)}" target="_blank" rel="noopener" title="Soutenir Projotirock sur Tipeee">{COEUR}<span>{texte}</span></a>' if u else ""
 
 
 def reseaux_html(cls):
@@ -513,7 +520,7 @@ def page(path, title, desc, body, head="", scripts=""):
 <header class="top"><div class="wrap">
 <a class="logo" href="/"><img src="/assets/logo-96.png" alt="" width="46" height="46"><span>PROJOTI<em>R</em>OCK</span></a>
 <nav>{nav}</nav>
-{reseaux_html("social top-social")}
+{reseaux_html("social top-social")}{soutien_html("soutien top-soutien")}
 </div></header>
 <div id="infos" class="infos" hidden></div>
 <script>window.PJR={json.dumps({"annonces": ANNONCES, "chaine": CFG["url_chaine"].rstrip("/") + "/videos", "twitch": CFG.get("reseaux", {}).get("Twitch", "")}, ensure_ascii=False)};</script>
@@ -521,7 +528,7 @@ def page(path, title, desc, body, head="", scripts=""):
 <main>{body}</main>
 <footer class="foot"><div class="wrap">
 <p><b>Projotirock</b> : un coup de projo sur les groupes de rock, metal et punk de la scène française et francophone.</p>
-{reseaux_html("social")}
+<div class="footrow">{reseaux_html("social")}{soutien_html()}</div>
 <p><a href="{esc(CFG['url_chaine'])}">La chaîne YouTube</a> · <a href="/a-propos/#proposer">Proposer un groupe</a> · <a href="/mentions-legales/">Mentions légales</a></p>
 </div></footer>
 <script src="/assets/video.js" defer></script>
@@ -594,7 +601,7 @@ def build():
 <section class="hero band"><div class="wrap">
 <div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
 <p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p>
-<div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}</div></div>
+<div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}{soutien_html("soutien big")}</div></div>
 <dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
 </div></section>
 <section class="band mapzone"><div class="wrap mapgrid">
@@ -902,17 +909,23 @@ def build():
     def compil_html(c):
         tot = sum(m["duree"] for m in c["morceaux"])
         a, mo, j = c["sortie"].split("-")
+        def piste(m):
+            return (f'https://bandcamp.com/EmbeddedPlayer/album={c["album_id"]}/size=small/bgcol=ffffff/linkcol=d42a1f/'
+                    f'track={m["track_id"]}/transparent=true/')
         rows = "".join(
-            f'<li><span class="n">{i}</span><span class="g">{f"""<a href="/groupes/{m["fiche"]}/">{esc(m["groupe"])}</a>""" if m["fiche"] else esc(m["groupe"])}</span>'
-            f'<span class="t">{esc(m["titre"])}</span><span class="d">{mmss(m["duree"])}</span></li>'
+            f'<li><button class="tp" type="button" data-src="{esc(piste(m))}" aria-label="Écouter {esc(m["groupe"])} – {esc(m["titre"])}">▶</button>'
+            f'<span class="n">{i}</span><span class="g">{esc(m["groupe"])}</span>'
+            f'<span class="t">{esc(m["titre"])}</span><span class="d">{mmss(m["duree"])}</span>'
+            + (f'<a class="fi" href="/groupes/{m["fiche"]}/" title="Voir la fiche et la vidéo de {esc(m["groupe"])}">fiche</a>' if m["fiche"] else '<span class="fi"></span>')
+            + '</li>'
             for i, m in enumerate(c["morceaux"], 1))
-        h = min(120 + 33 * len(c["morceaux"]), 560)
+        h = 120
         player = (f'https://bandcamp.com/EmbeddedPlayer/album={c["album_id"]}/size=large/bgcol=ffffff/linkcol=d42a1f/'
-                  f'artwork=none/tracklist=true/transparent=true/')
+                  f'artwork=none/tracklist=false/transparent=true/')
         return f"""<article class="compil" id="{c["slug"]}">
 <div class="cv">
 <div class="cover"><img src="{esc(c["img"])}" alt="Pochette de la {esc(c["titre"])}" width="700" height="700" loading="lazy"></div>
-<button class="btn bc-play" data-src="{esc(player)}" data-h="{h}">▶ Écouter ici</button>
+<button class="btn bc-play" data-src="{esc(player)}" data-h="{h}">▶ Écouter toute la compil</button>
 <a class="btn alt" href="{esc(c["bandcamp"])}" target="_blank" rel="noopener">Télécharger à prix libre</a>
 </div>
 <div class="ci">
@@ -926,12 +939,13 @@ def build():
     nb_g = sum(len(c["morceaux"]) for c in compils)
     body = f"""<section class="band"><div class="wrap">
 <h1 class="ptitle">Les compils Projotirock <small>{len(compils)}</small></h1>
-<p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Clique sur un nom de groupe pour retrouver sa fiche et sa vidéo sur la chaîne.</p>
+<p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Lance toute la compil ou un morceau précis avec ▶, et retrouve la vidéo de chaque groupe sur sa « fiche ».</p>
 <nav class="compnav">{"".join(f'<a href="#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="160" height="160" loading="lazy"><span>{esc(c["style"])}</span></a>' for c in compils)}</nav>
 {"".join(compil_html(c) for c in compils)}
 <aside class="compil-cta">
 <h2>Soutenir la scène</h2>
-<p>Ces compils sont gratuites, mais chaque euro donné sur Bandcamp aide à en préparer de nouvelles. Le meilleur soutien reste d'aller écouter les groupes, de les suivre et d'acheter leurs disques ou leur merch en concert.</p>
+<p>Ces compils sont gratuites, mais chaque euro donné sur Bandcamp ou sur Tipeee aide à en préparer de nouvelles. Le meilleur soutien reste d'aller écouter les groupes, de les suivre et d'acheter leurs disques ou leur merch en concert.</p>
+<p>{soutien_html("btn soutien-btn", "Soutenir Projotirock sur Tipeee")}</p>
 <p>Pour ne pas rater la prochaine compil :</p>{reseaux_html("social big")}
 <p><a class="btn" href="https://projotirock.bandcamp.com/follow_me" target="_blank" rel="noopener">Suivre Projotirock sur Bandcamp</a></p>
 </aside>
@@ -952,6 +966,9 @@ def build():
 <p>Depuis des années, la chaîne présente des groupes de la scène française et francophone : rock, metal, punk, stoner, et tout ce qui fait du bruit entre les deux. Ce site rassemble toutes ces vidéos sur une carte pour découvrir la scène près de chez soi.</p>
 <h2 id="suivre">Suivre Projotirock</h2>
 {reseaux_html("social big")}
+<h2 id="soutenir">Soutenir Projotirock</h2>
+<p>La chaîne, les compils et ce site sont gratuits et sans publicité. Si tu veux donner un coup de main pour que l'aventure continue, tu peux soutenir Projotirock sur Tipeee, ponctuellement ou chaque mois, du montant que tu veux. Merci !</p>
+<p>{soutien_html("btn soutien-btn", "Soutenir sur Tipeee")}</p>
 <h2 id="proposer">Proposer un groupe</h2>
 <p>Ton groupe, ou un groupe que tu aimes, mérite un coup de projo ?</p>
 {propose}

@@ -19,7 +19,8 @@
     "YouTube": "https://www.youtube.com/@LeProjotirock",
     "Facebook": "https://www.facebook.com/Projotirock",
     "Instagram": "https://www.instagram.com/projotirock01/",
-    "Twitch": "https://www.twitch.tv/projotirock"
+    "Twitch": "https://www.twitch.tv/projotirock",
+    "Bandcamp": "https://projotirock.bandcamp.com"
   },
   "annonces_fixes": [
     {
@@ -40,5 +41,6 @@
       "message": "🎉 Bonne année 2027 ! Retour des découvertes rock très bientôt.",
       "lien": "pause"
     }
-  ]
+  ],
+  "soutien": "https://fr.tipeee.com/projotirock"
 }
