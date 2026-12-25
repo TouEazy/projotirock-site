@@ -41,18 +41,32 @@
   if (!msgs.length) return;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  box.innerHTML = msgs.map(function (m, i) {
-    var txt = m.l ? '<a href="' + esc(m.l) + '" target="_blank" rel="noopener">' + esc(m.t) + ' <span>→</span></a>' : '<span>' + esc(m.t) + '</span>';
-    return '<div class="info' + (m.c ? ' ' + m.c : '') + '"><div class="wrap">' + txt + '<button type="button" aria-label="Fermer" data-i="' + i + '">×</button></div></div>';
-  }).join('');
+  // Bande défilante : les messages à la suite, répétés pour une boucle sans à-coup.
+  var theme = msgs.some(function (m) { return m.c === 'fete'; }) ? 'fete'
+            : msgs.some(function (m) { return m.c === 'tw'; }) ? 'tw' : '';
+  var items = msgs.map(function (m) {
+    var t = esc(m.t);
+    return m.l ? '<a class="it" href="' + esc(m.l) + '" target="_blank" rel="noopener">' + t + ' <b>→</b></a>'
+               : '<span class="it">' + t + '</span>';
+  }).join('<span class="sep" aria-hidden="true">★</span>') + '<span class="sep" aria-hidden="true">★</span>';
+  box.className = 'infos' + (theme ? ' ' + theme : '');
+  box.innerHTML = '<div class="track"><div class="run"><div class="grp">' + items + '</div></div></div>' +
+    '<button type="button" class="x" aria-label="Fermer le bandeau">×</button>';
   box.hidden = false;
-  box.addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-i]');
-    if (!b) return;
-    var m = msgs[+b.getAttribute('data-i')];
-    fermes.push(m.k);
+  var run = box.querySelector('.run'), grp = run.firstChild;
+  function remplir() {
+    // assez de copies pour couvrir deux fois la largeur de l'écran
+    while (run.children.length > 1) run.removeChild(run.lastChild);
+    var w = grp.offsetWidth || 1, n = Math.max(1, Math.ceil(box.offsetWidth / w));
+    for (var k = 0; k < n * 2 - 1; k++) { var c = grp.cloneNode(true); c.setAttribute('aria-hidden', 'true'); run.appendChild(c); }
+    run.style.setProperty('--dx', -(w * n) + 'px');
+    run.style.animationDuration = Math.max(12, (w * n) / 90) + 's'; // ~90 px par seconde
+  }
+  remplir();
+  var to; window.addEventListener('resize', function () { clearTimeout(to); to = setTimeout(remplir, 200); });
+  box.querySelector('.x').addEventListener('click', function () {
+    msgs.forEach(function (m) { fermes.push(m.k); });
     try { localStorage.setItem('pjr-infos', JSON.stringify(fermes.slice(-30))); } catch (e2) {}
-    b.closest('.info').remove();
-    if (!box.querySelector('.info')) box.hidden = true;
+    box.hidden = true;
   });
 })();
