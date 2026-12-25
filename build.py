@@ -277,6 +277,16 @@ def _in_ring(x, y, ring):
     return inside
 
 
+REGION_DEPS = {
+    "Auvergne-Rhône-Alpes": "01 03 07 15 26 38 42 43 63 69 73 74", "Bourgogne-Franche-Comté": "21 25 39 58 70 71 89 90",
+    "Bretagne": "22 29 35 56", "Centre-Val de Loire": "18 28 36 37 41 45", "Corse": "2A 2B",
+    "Grand Est": "08 10 51 52 54 55 57 67 68 88", "Hauts-de-France": "02 59 60 62 80", "Île-de-France": "75 77 78 91 92 93 94 95",
+    "Normandie": "14 27 50 61 76", "Nouvelle-Aquitaine": "16 17 19 23 24 33 40 47 64 79 86 87",
+    "Occitanie": "09 11 12 30 31 32 34 46 48 65 66 81 82", "Pays de la Loire": "44 49 53 72 85",
+    "Provence-Alpes-Côte d'Azur": "04 05 06 13 83 84", "Outre-mer": "971 972 973 974 976"}
+REGION_DE = {c: r for r, cs in REGION_DEPS.items() for c in cs.split()}
+
+
 def departement(lat, lon):
     for code, nom, g in DEPTS:
         polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
@@ -526,11 +536,12 @@ def page(path, title, desc, body, head="", scripts=""):
 <div id="infos" class="infos" hidden></div>
 <script>window.PJR={json.dumps({"annonces": ANNONCES, "chaine": CFG["url_chaine"].rstrip("/") + "/videos", "twitch": CFG.get("reseaux", {}).get("Twitch", "")}, ensure_ascii=False)};</script>
 <script src="/assets/infos.js"></script>
+<script src="/assets/bonus.js" defer></script>
 <main>{body}</main>
 <footer class="foot"><div class="wrap">
 <p><b>Projotirock</b> : un coup de projo sur les groupes de rock, metal et punk de la scène française et francophone.</p>
 <div class="footrow">{reseaux_html("social")}{soutien_html()}</div>
-<p><a href="{esc(CFG['url_chaine'])}">La chaîne YouTube</a> · <a href="/a-propos/#proposer">Proposer un groupe</a> · <a href="/mentions-legales/">Mentions légales</a></p>
+<p><a href="{esc(CFG['url_chaine'])}">La chaîne YouTube</a> · <a href="/a-propos/#proposer">Proposer un groupe</a> · <a href="/chiffres/">En chiffres</a> · <a href="/badge/">Badge pour les groupes</a> · <a href="/mentions-legales/">Mentions légales</a></p>
 </div></footer>
 <script src="/assets/video.js" defer></script>
 {scripts}
@@ -602,6 +613,7 @@ def build():
 <section class="hero band"><div class="wrap">
 <div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
 <p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p>
+<p class="hasard-row"><a class="hasard" href="/groupes/" data-hasard>🎲 Un groupe au hasard</a> <a class="chiffres-lien" href="/chiffres/">Projotirock en chiffres →</a></p>
 <div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}{soutien_html("soutien big")}</div></div>
 <dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
 </div></section>
@@ -669,6 +681,12 @@ def build():
 {statut}
 {f'<div class="chips links">{liens}</div>' if liens else ''}
 {"".join(f'<a class="oncompil" href="/compilations/#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="44" height="44" loading="lazy"><span>À écouter sur la<br><b>{esc(c["titre"])}</b></span></a>' for c in sur_compil.get(b["slug"], []))}
+<details class="badge-box"><summary>Tu joues dans {esc(b["nom"])} ? Récupère ton badge</summary>
+<p>Ajoute ce badge sur ton site ou ta page de liens : il renvoie vers cette fiche.</p>
+<p class="badge-prev"><img src="/assets/badge-clair.svg" alt="Présenté sur Projotirock" width="220" height="64"> <img src="/assets/badge-sombre.svg" alt="Présenté sur Projotirock" width="220" height="64"></p>
+<textarea readonly rows="3" aria-label="Code du badge">{esc(f'<a href="{base_url()}/groupes/{b["slug"]}/"><img src="{base_url()}/assets/badge-sombre.svg" alt="Présenté sur Projotirock" width="220" height="64"></a>')}</textarea>
+<button type="button" class="chip copy">Copier le code</button> <a href="/badge/">Plus d'infos</a>
+</details>
 {f'<h2 class="sec small">Aussi à {esc(b["ville"])}</h2><ul class="blist">{"".join(band_li(o) for o in near)}</ul>' if near else ''}
 </aside></div></section>"""
         desc = f'{b["nom"]}, groupe de {(b["genre"] or b["famille"]).lower()}{" de " + b["ville"] if b["ville"] else ""}, présenté sur Projotirock.'
@@ -683,6 +701,7 @@ def build():
     az = "".join(f'<a href="#{l if l != "#" else "chiffres"}" data-l="{l}">{l if l != "#" else "0-9"}</a>' for l in order)
     body = f"""<section class="band"><div class="wrap">
 <h1 class="ptitle">Tous les groupes <small>{len(bands)}</small></h1>
+<p><a class="hasard" href="/groupes/" data-hasard>🎲 Un groupe au hasard</a></p>
 <div class="azbar"><nav class="az" id="az">{az}</nav>
 <input id="azq" type="search" placeholder="Chercher un groupe…" autocomplete="off" aria-label="Chercher un groupe"></div>
 <p class="muted" id="azcount" aria-live="polite"></p>
@@ -1009,11 +1028,74 @@ def build():
                             f'<section class="band"><div class="wrap prose"><h1 class="ptitle">Rapport de mise à jour</h1><p>Généré le {date.today():%d/%m/%Y}.</p><ul>{items}</ul></div></section>',
                             '<meta name="robots" content="noindex">'))
 
+    # Projotirock en chiffres
+    def barres(rows, total=None, lien=None, label="groupes"):
+        mx = max((n for _, n in rows), default=1) or 1
+        out = []
+        for nom, n in rows:
+            pct = n / mx * 100
+            pc = n / total * 100 if total else 0
+            part = (f" · {round(pc)} %" if pc >= 1 else " · <1 %") if total else ""
+            txt = f'<a href="{lien(nom)}">{esc(nom)}</a>' if lien and lien(nom) else esc(nom)
+            out.append(f'<li title="{esc(nom)} : {n} {label}{part}"><span class="bl">{txt}</span>'
+                       f'<span class="bt"><span class="bf" style="width:{pct:.1f}%"></span></span><span class="bv">{n}{part}</span></li>')
+        return f'<ol class="bars">{"".join(out)}</ol>'
+    fam_c = Counter(b["famille"] for b in bands if b["famille"] != "Non précisé")
+    sous_c = Counter((b["famille"], b["sous"]) for b in bands if b.get("sous"))
+    ville_c = Counter(b["ville"] for b in bands if b["ville"])
+    dep_c = Counter(b["dep"] for b in bands if b["dep"])
+    reg_c = Counter(REGION_DE.get(b["dep"][0], "Autre") for b in bands if b["dep"])
+    hors = sum(1 for b in bands if b["geo"] and not b["dep"])
+    if hors:
+        reg_c["Hors de France"] = hors
+    nb_vid = sum(len(b["videos"]) for b in bands) + len(autres)
+    nb_c = sum(len(c["morceaux"]) for c in compils)
+    fig = lambda n, t: f'<div><dt>{t}</dt><dd>{n}</dd></div>'
+    top_reg = reg_c.most_common(1)[0] if reg_c else ("", 0)
+    top_ville = ville_c.most_common(1)[0] if ville_c else ("", 0)
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Projotirock en chiffres</h1>
+<p class="lead">Tout ce que la chaîne a mis en lumière depuis ses débuts, calculé chaque jour à partir de la liste des groupes.</p>
+<dl class="figs bigfigs">{fig(len(bands), "groupes présentés")}{fig(nb_vid, "vidéos")}{fig(len(by_city), "villes")}{fig(len(dep_c and {d[0] for d in dep_c}), "départements")}{fig(len(compils), "compils")}{fig(len(lieux), "lieux de concert")}{fig(len(fests), "festivals")}</dl>
+<div class="facts-fun">
+<p>🏆 La région la plus représentée : <b>{esc(top_reg[0])}</b>, avec {top_reg[1]} groupes.</p>
+<p>🏙️ La ville qui a le plus de groupes sur la chaîne : <b><a href="/villes/{city_slug.get(top_ville[0], "")}/">{esc(top_ville[0])}</a></b> ({top_ville[1]} groupes).</p>
+<p>🎧 {nb_c} groupes ont un morceau sur une <a href="/compilations/">compil Projotirock</a>.</p>
+{f'<p>🌍 {hors} groupes viennent d’en dehors de la France.</p>' if hors else ''}
+</div>
+<div class="statgrid">
+<section><h2 class="sec small">Par style</h2>{barres(fam_c.most_common(), len(bands), lambda n: f"/styles/{STYLE_SLUG[n]}/" if n in STYLE_SLUG else "")}</section>
+<section><h2 class="sec small">Les 10 sous-styles les plus présents</h2>{barres([(n, k) for (f, n), k in sous_c.most_common(10)], None, None)}</section>
+<section><h2 class="sec small">Par région</h2>{barres(reg_c.most_common(), len(bands))}</section>
+<section><h2 class="sec small">Les 10 villes les plus représentées</h2>{barres(ville_c.most_common(10), None, lambda n: f"/villes/{city_slug[n]}/" if n in city_slug else "")}</section>
+<section><h2 class="sec small">Les 10 départements les plus représentés</h2>{barres([(f"{n} ({c})", k) for (c, n), k in dep_c.most_common(10)])}</section>
+</div>
+<p class="hint">Chiffres mis à jour automatiquement chaque jour. Les styles et les villes sont ceux indiqués dans les vidéos ; un groupe compte une seule fois.</p>
+<p><a class="hasard" href="/groupes/" data-hasard>🎲 Découvrir un groupe au hasard</a></p>
+</div></section>"""
+    write("/chiffres/", page("/chiffres/", "Projotirock en chiffres", f"{len(bands)} groupes, {len(by_city)} villes, {nb_vid} vidéos : la scène rock, metal et punk présentée sur Projotirock, en chiffres.", body))
+
+    # Badge pour les groupes
+    code = f'<a href="{base_url()}/groupes/NOM-DU-GROUPE/"><img src="{base_url()}/assets/badge-sombre.svg" alt="Présenté sur Projotirock" width="220" height="64"></a>'
+    body = f"""<section class="band"><div class="wrap prose">
+<h1 class="ptitle">Le badge Projotirock</h1>
+<p class="lead">Ton groupe a été présenté sur la chaîne ? Affiche-le fièrement sur ton site, ton Linktree ou ta page Bandcamp.</p>
+<div class="badge-prev big"><img src="/assets/badge-sombre.svg" alt="Présenté sur Projotirock (version sombre)" width="330" height="96"><img src="/assets/badge-clair.svg" alt="Présenté sur Projotirock (version claire)" width="330" height="96"></div>
+<h2>Comment faire</h2>
+<ol><li>Va sur la fiche de ton groupe (<a href="/groupes/">liste des groupes</a>).</li>
+<li>En bas à droite, ouvre « Tu joues dans … ? Récupère ton badge » et clique sur <b>Copier le code</b>.</li>
+<li>Colle ce code dans ton site, là où tu veux voir le badge. Il renvoie directement vers ta fiche.</li></ol>
+<p>Le code ressemble à ceci (version sombre ; remplace <code>badge-sombre</code> par <code>badge-clair</code> pour un fond foncé) :</p>
+<textarea readonly rows="3" aria-label="Exemple de code">{esc(code)}</textarea>
+<p>Sur un réseau social qui n'accepte pas le code, tu peux simplement enregistrer l'image du badge et mettre le lien de ta fiche à côté.</p>
+</div></section>"""
+    write("/badge/", page("/badge/", "Le badge Projotirock pour les groupes", "Le badge « Présenté sur Projotirock » à mettre sur le site de ton groupe.", body))
+
     # 404, sitemap, robots, CNAME
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + sous_urls + ["/villes/", "/festivals/", "/lieux/", "/compilations/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + sous_urls + ["/villes/", "/festivals/", "/lieux/", "/compilations/", "/chiffres/", "/badge/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")

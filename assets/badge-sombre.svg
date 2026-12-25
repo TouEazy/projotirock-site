@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="64" viewBox="0 0 220 64" role="img" aria-label="Présenté sur Projotirock">
+<rect x="1.5" y="1.5" width="217" height="61" rx="6" fill="#17130f" stroke="#d42a1f" stroke-width="3"/>
+<g transform="translate(26 32)"><circle r="17" fill="#d42a1f"/><path d="M-5-9 9 0-5 9z" fill="#fff"/></g>
+<text x="52" y="24" fill="#efe8da" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-weight="700" letter-spacing="2" textLength="100" lengthAdjust="spacingAndGlyphs">PRÉSENTÉ SUR</text>
+<text x="51" y="50" fill="#efe8da" font-family="Anton,Impact,'Arial Narrow',Arial,sans-serif" font-size="25" font-weight="700" textLength="158" lengthAdjust="spacingAndGlyphs">PROJOTI<tspan fill="#d42a1f">R</tspan>OCK</text>
+</svg>
