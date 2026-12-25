@@ -511,7 +511,29 @@ def base_url():
 GOAT = '<script data-goatcounter="https://projotirock.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
 
 
-def page(path, title, desc, body, head="", scripts=""):
+def miniatures(ids):
+    """{id vidéo: (url, largeur, hauteur)} : la miniature HD de YouTube quand elle existe, sinon la standard
+    (toujours présente). Vérifié en parallèle ; si YouTube ne répond pas, on garde la standard partout."""
+    from concurrent.futures import ThreadPoolExecutor
+    def hd(vid):
+        try:
+            req = urllib.request.Request(f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg", method="HEAD",
+                                         headers={"User-Agent": "projotirock-site-builder"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                return r.status == 200
+        except Exception:
+            return False
+    ids = list(dict.fromkeys(ids))
+    ok = set()
+    if ids and hd(ids[0]) | hd(ids[-1]):  # test rapide : YouTube joignable ?
+        with ThreadPoolExecutor(16) as ex:
+            ok = {v for v, r in zip(ids, ex.map(hd, ids)) if r}
+    print(f"Miniatures HD pour les aperçus de partage : {len(ok)}/{len(ids)}")
+    return {v: (f"https://i.ytimg.com/vi/{v}/maxresdefault.jpg", 1280, 720) if v in ok
+            else (f"https://i.ytimg.com/vi/{v}/hqdefault.jpg", 480, 360) for v in ids}
+
+
+def page(path, title, desc, body, head="", scripts="", image=None):
     nav = "".join(f'<a href="{h}"{" aria-current=page" if (h == "/" and path == "/") or (h != "/" and path.startswith(h)) else ""}>{t}</a>' for h, t in NAV)
     canon = f'<link rel="canonical" href="{base_url()}{path}">' if base_url() else ""
     full = title if title.startswith("Projotirock") else f"{title} | Projotirock"
@@ -520,7 +542,7 @@ def page(path, title, desc, body, head="", scripts=""):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(full)}</title><meta name="description" content="{esc(desc)}">
 <meta property="og:title" content="{esc(full)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
-<meta property="og:image" content="{base_url()}/assets/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="{esc(image[0]) if image else base_url() + "/assets/og-image.jpg"}"><meta property="og:image:width" content="{image[1] if image else 1200}"><meta property="og:image:height" content="{image[2] if image else 630}"><meta property="og:image:alt" content="{esc(image[3]) if image else "Projotirock, la carte de la scène rock, metal et punk"}"><meta name="twitter:card" content="summary_large_image">
 {canon}
 <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -667,6 +689,7 @@ def build():
     print(f"Compilations : {len(compils)}, groupes reliés à une fiche : {sum(1 for c in compils for m in c['morceaux'] if m['fiche'])}/{sum(len(c['morceaux']) for c in compils)}")
 
     # Fiches groupes
+    mini = miniatures([b["videos"][0]["id"] for b in bands if b["videos"]])
     for b in bands:
         near = [o for o in by_city.get(b["ville"], []) if o is not b][:12]
         liens = "".join(f'<a class="chip" href="{esc(u)}" rel="noopener">{LINK_LABELS[k]}</a>' for k, u in b["liens"].items() if u.startswith("http"))
@@ -692,7 +715,8 @@ def build():
 {f'<h2 class="sec small">Aussi à {esc(b["ville"])}</h2><ul class="blist">{"".join(band_li(o) for o in near)}</ul>' if near else ''}
 </aside></div></section>"""
         desc = f'{b["nom"]}, groupe de {(b["genre"] or b["famille"]).lower()}{" de " + b["ville"] if b["ville"] else ""}, présenté sur Projotirock.'
-        write(f'/groupes/{b["slug"]}/', page(f'/groupes/{b["slug"]}/', f'{b["nom"]} ({b["ville"]})' if b["ville"] else b["nom"], desc, body))
+        img = (*mini[b["videos"][0]["id"]], f'{b["nom"]} présenté sur la chaîne Projotirock') if b["videos"] else None
+        write(f'/groupes/{b["slug"]}/', page(f'/groupes/{b["slug"]}/', f'{b["nom"]} ({b["ville"]})' if b["ville"] else b["nom"], desc, body, image=img))
 
     # Liste A-Z
     letters = defaultdict(list)
@@ -986,7 +1010,8 @@ def build():
     if compils:
         write("/compilations/", page("/compilations/", "Les compilations Projotirock",
               f"{len(compils)} compilations rock, metal et punk de la scène française, {nb_g} groupes à écouter et télécharger à prix libre.",
-              body, scripts='<script src="/assets/compils.js"></script>'))
+              body, scripts='<script src="/assets/compils.js"></script>',
+              image=(f'{base_url()}{compils[0]["img"]}' if compils[0]["img"].startswith("/") else compils[0]["img"], 700, 700, f'Pochette de la {compils[0]["titre"]}')))
 
     # À propos
     form = CFG.get("formulaire_proposer_groupe", "").strip()
