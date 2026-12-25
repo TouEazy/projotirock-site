@@ -327,3 +327,7 @@ a.btn.soutien-btn:hover{background:var(--ink);color:var(--bg)}
 .bars li:hover .bf{background:var(--ink)}
 .bars .bv{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:520px){.bars li{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
+/* Accueil : titre + chiffres sur une ligne, actions dessous */
+.home-hero .wrap{align-items:center}
+.hero-actions{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px;padding-top:20px;border-top:1px solid var(--line)}
+.hero-actions .hasard-row,.hero-actions .follow{margin:0}

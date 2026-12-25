@@ -610,12 +610,14 @@ def build():
     # Accueil
     chips = "".join(f'<button class="chip" data-f="{FAMCLS[f]}"><i class="f {FAMCLS[f]}"></i>{f}</button>' for f in FAMS)
     home = f"""
-<section class="hero band"><div class="wrap">
+<section class="hero band home-hero"><div class="wrap">
 <div><h1>La carte de la scène<br><span>rock, metal &amp; punk</span></h1>
-<p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p>
-<p class="hasard-row"><a class="hasard" href="/groupes/" data-hasard>🎲 Un groupe au hasard</a> <a class="chiffres-lien" href="/chiffres/">Projotirock en chiffres →</a></p>
-<div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}{soutien_html("soutien big")}</div></div>
+<p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p></div>
 <dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
+<div class="hero-actions">
+<p class="hasard-row"><a class="hasard" href="/groupes/" data-hasard>🎲 Un groupe au hasard</a> <a class="chiffres-lien" href="/chiffres/">Projotirock en chiffres →</a></p>
+<div class="follow"><span>Suivre Projotirock</span>{reseaux_html("social big")}{soutien_html("soutien big")}</div>
+</div>
 </div></section>
 <section class="band mapzone"><div class="wrap mapgrid">
 <div class="mapcol"><div id="map" aria-label="Carte des groupes"></div></div>
