@@ -345,3 +345,4 @@ a.btn.soutien-btn:hover{background:var(--ink);color:var(--bg)}
 .hero-side .follow .social.big{flex-wrap:wrap}
 .hero-side .follow-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 @media (max-width:1100px){.home-hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero-side .sous-figs{margin-top:-6px;align-self:flex-start;padding-bottom:12px;border-bottom:1px solid var(--line);width:100%}
