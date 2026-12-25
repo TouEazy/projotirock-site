@@ -28,7 +28,7 @@ def fetch(url, timeout=30):
 ONGLETS = {"google_sheet_csv_groupes": ("groupes", "groupe"), "google_sheet_csv_lieux": ("lieux", "lieu"),
            "google_sheet_csv_festivals": ("festivals", "festival"),
            "google_sheet_csv_autres": ("autres videos", "autres", "autres video"),
-           "google_sheet_csv_annonces": ("annonces", "annonce", "infos", "info")}
+           "google_sheet_csv_annonces": ("annonces", "annonce", "infos", "info", "bande passante", "bandeau")}
 _TABS = None
 
 
@@ -122,6 +122,8 @@ def read_annonces():
             continue
         out.append({"d": debut, "f": fin, "m": msg, "l": lien if lien.startswith("http") else ""})
     print(f"Annonces actives ou à venir : {len(out)}")
+    for a in out:
+        print(f"  - du {a['d']} au {a['f']} : {a['m'][:70]}" + (" [pause]" if a.get("p") else "") + (" [lien]" if a["l"] else ""))
     return out
 
 
