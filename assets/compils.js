@@ -59,30 +59,30 @@ document.addEventListener('click', function (e) {
   window.addEventListener('hashchange', function () { montrer(location.hash.slice(1), false); });
 })();
 
-/* Encadré compil n°4 : date du prochain live de vote (mercredi 18h, heure de Paris), en sautant les pauses. */
+/* Encadré compil n°4 : date du prochain live de vote (mercredi 18h-19h30, heure de Paris), en sautant les pauses. */
 (function () {
   var el = document.querySelector('[data-twitch-next]');
   if (!el) return;
   var pauses = ((window.PJR || {}).annonces || []).filter(function (a) { return a.p; });
   function paris(d) {
     var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', hourCycle: 'h23' })
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
-    return { iso: p.year + '-' + p.month + '-' + p.day, wd: p.weekday, h: +p.hour };
+    return { iso: p.year + '-' + p.month + '-' + p.day, wd: p.weekday, h: +p.hour, hm: +p.hour * 60 + +p.minute };
   }
   function enPause(iso) { return pauses.some(function (a) { return a.d <= iso && iso <= a.f; }); }
   try {
     var now = new Date(), t = paris(now);
-    if (t.wd === 'Wed' && !enPause(t.iso) && t.h >= 18 && t.h < 23) {
+    if (t.wd === 'Wed' && !enPause(t.iso) && t.h >= 18 && t.hm < 19 * 60 + 30) {
       el.innerHTML = '<span class="live-dot"></span> En direct en ce moment : viens voter !';
       el.classList.add('live');
       return;
     }
     for (var k = 0; k < 70; k++) {
       var d = new Date(now.getTime() + k * 86400000), p = paris(d);
-      if (p.wd !== 'Wed' || enPause(p.iso) || (k === 0 && p.h >= 18)) continue;
+      if (p.wd !== 'Wed' || enPause(p.iso) || (k === 0 && p.hm >= 19 * 60 + 30)) continue;
       var date = d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
-      el.textContent = 'Prochain live : ' + (k === 0 ? 'ce soir' : date) + ' à 18h';
+      el.textContent = 'Prochain live : ' + (k === 0 ? 'ce soir' : date) + ', de 18h à 19h30';
       return;
     }
   } catch (e) {}

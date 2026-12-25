@@ -947,8 +947,8 @@ def build():
 <span class="tampon">En projet</span>
 <p class="nc-kick">Compil n°{len(compils) + 1}</p>
 <h2>C'est toi qui choisis les groupes</h2>
-<p>La prochaine compil Projotirock se prépare en direct&nbsp;: <b>chaque mercredi dès 18h sur Twitch</b>, viens écouter les candidats et vote pour les groupes que tu veux retrouver dessus.</p>
-<p class="nc-next" data-twitch-next>Rendez-vous mercredi à 18h</p>
+<p>La prochaine compil Projotirock se prépare en direct&nbsp;: <b>chaque mercredi de 18h à 19h30 sur Twitch</b>, viens écouter les candidats et vote pour les groupes que tu veux retrouver dessus.</p>
+<p class="nc-next" data-twitch-next>Rendez-vous mercredi de 18h à 19h30</p>
 <a class="nc-btn" href="{esc(CFG["reseaux"]["Twitch"])}" target="_blank" rel="noopener">{ICONE_TW} Rejoindre le live sur Twitch</a>
 </aside>""" if CFG.get("reseaux", {}).get("Twitch") else ""}
 </div>

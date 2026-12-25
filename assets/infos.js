@@ -1,4 +1,4 @@
-/* Bandeau d'info : annonces automatiques (vidéos lundi et jeudi 16h, live Twitch mercredi 18h)
+/* Bandeau d'info : annonces automatiques (vidéos lundi et jeudi 16h, live Twitch mercredi 18h-19h30)
    et annonces ponctuelles de l'onglet « Annonces ». Tout est calculé à l'heure de Paris. */
 (function () {
   var box = document.getElementById('infos');
@@ -11,7 +11,7 @@
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
   } catch (e) { return; }
   var jour = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
-  var h = parseInt(p.hour, 10);
+  var h = parseInt(p.hour, 10), hm = h * 60 + parseInt(p.minute, 10); // minutes depuis minuit
   var auj = p.year + '-' + p.month + '-' + p.day;
   var msgs = [];
 
@@ -31,8 +31,8 @@
   if ((jour === 1 || jour === 4) && h >= 16)
     msgs.push({ t: '🎬 Nouvelle vidéo en ligne : viens découvrir le groupe du jour !', l: cfg.chaine, k: 'w' + auj });
   if (jour === 3 && cfg.twitch && h < 18)
-    msgs.push({ t: '🔴 Ce soir à 18h : live sur Twitch', l: cfg.twitch, k: 't' + auj, c: 'tw' });
-  if (jour === 3 && cfg.twitch && h >= 18 && h < 23)
+    msgs.push({ t: '🔴 Ce soir de 18h à 19h30 : live sur Twitch', l: cfg.twitch, k: 't' + auj, c: 'tw' });
+  if (jour === 3 && cfg.twitch && h >= 18 && hm < 19 * 60 + 30)
     msgs.push({ t: '🔴 En direct sur Twitch en ce moment !', l: cfg.twitch, k: 'u' + auj, c: 'tw' });
 
   var fermes = [];
