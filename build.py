@@ -400,6 +400,7 @@ ICONES = {
     "Twitch": '<path d="M4.3 2 3 5.4v13.8h4.6V22h2.6l2.8-2.8h3.7L22 14V2zm16 11.2-2.9 2.9h-4.6L10.3 18.6v-2.5H6.4V3.7h13.9zM15.7 6.9h1.7v5h-1.7zm-4.6 0h1.7v5h-1.7z"/>',
     "Bandcamp": '<path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/>',
 }
+ICONE_TW = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">' + ICONES["Twitch"] + '</svg>'
 COEUR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg>'
 
 
@@ -938,8 +939,19 @@ def build():
 </div></article>"""
     nb_g = sum(len(c["morceaux"]) for c in compils)
     body = f"""<section class="band"><div class="wrap">
+<div class="compintro"><div>
 <h1 class="ptitle">Les compils Projotirock <small>{len(compils)}</small></h1>
 <p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Choisis une compil ci-dessous, puis lance-la en entier ou morceau par morceau avec ▶. La vidéo de chaque groupe est sur sa « fiche ».</p>
+</div>
+{f"""<aside class="next-compil">
+<span class="tampon">En projet</span>
+<p class="nc-kick">Compil n°{len(compils) + 1}</p>
+<h2>C'est toi qui choisis les groupes</h2>
+<p>La prochaine compil Projotirock se prépare en direct&nbsp;: <b>chaque mercredi dès 18h sur Twitch</b>, viens écouter les candidats et vote pour les groupes que tu veux retrouver dessus.</p>
+<p class="nc-next" data-twitch-next>Rendez-vous mercredi à 18h</p>
+<a class="nc-btn" href="{esc(CFG["reseaux"]["Twitch"])}" target="_blank" rel="noopener">{ICONE_TW} Rejoindre le live sur Twitch</a>
+</aside>""" if CFG.get("reseaux", {}).get("Twitch") else ""}
+</div>
 <nav class="compnav">{"".join(f'<a href="#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="160" height="160" loading="lazy"><span>{esc(c["style"])}</span></a>' for c in compils)}</nav>
 {"".join(compil_html(c) for c in compils)}
 <aside class="compil-cta">

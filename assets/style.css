@@ -278,3 +278,21 @@ a.btn.soutien-btn:hover{background:var(--ink);color:var(--bg)}
 .compil[hidden]{display:none}
 .compil-onglets .compil{margin-top:24px}
 @media (max-width:760px){.compil-onglets .compnav{gap:12px}.compil-onglets .compnav img{width:100px;height:100px}}
+/* Encadré prochaine compil */
+.compintro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px 48px;align-items:start}
+.next-compil{position:relative;background:#9146ff;color:#fff;padding:24px 24px 22px;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);
+  background-image:repeating-linear-gradient(-45deg,rgba(0,0,0,.08) 0 14px,transparent 14px 28px);transform:rotate(.6deg)}
+.next-compil h2{font-size:30px;margin:0 0 10px;line-height:1.05}
+.next-compil p{margin:0 0 12px;font-size:15px;line-height:1.5}
+.nc-kick{font:400 20px Anton,Impact,sans-serif!important;text-transform:uppercase;letter-spacing:.04em;color:#ffd84d;margin:0 0 2px!important}
+.tampon{position:absolute;top:-16px;right:-12px;background:#ffd84d;color:#17130f;font:400 18px Anton,Impact,sans-serif;text-transform:uppercase;
+  letter-spacing:.06em;padding:6px 14px;border:3px solid var(--ink);transform:rotate(6deg);animation:pjr-tampon 2.4s ease-in-out infinite}
+@keyframes pjr-tampon{0%,100%{transform:rotate(6deg) scale(1)}50%{transform:rotate(3deg) scale(1.08)}}
+.nc-next{font-weight:700;background:rgba(0,0,0,.25);display:inline-flex;align-items:center;gap:8px;padding:6px 12px;font-size:14px!important}
+.nc-next.live{background:#e91916}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#fff;animation:pjr-live 1s ease-in-out infinite}
+@keyframes pjr-live{50%{opacity:.25}}
+.nc-btn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;background:#fff;color:#5c16c5;font-weight:700;text-decoration:none;padding:12px 16px;border:3px solid var(--ink);transition:transform .15s}
+.nc-btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+@media (max-width:900px){.compintro{grid-template-columns:minmax(0,1fr)}.next-compil{transform:none;max-width:520px}}
+@media (prefers-reduced-motion:reduce){.tampon,.live-dot{animation:none}}
