@@ -30,3 +30,31 @@ document.addEventListener('click', function (e) {
     t.textContent = '■';
   }
 });
+
+/* Une seule compil affichée à la fois : on choisit sa pochette en haut (lien #slug partageable). */
+(function () {
+  var arts = [].slice.call(document.querySelectorAll('.compil'));
+  var nav = document.querySelector('.compnav');
+  if (arts.length < 2 || !nav) return;
+  document.body.classList.add('compil-onglets');
+  function montrer(id, defiler) {
+    var cible = arts.filter(function (a) { return a.id === id; })[0] || arts[0];
+    arts.forEach(function (a) { a.hidden = a !== cible; });
+    [].forEach.call(nav.querySelectorAll('a'), function (l) {
+      var on = l.getAttribute('href') === '#' + cible.id;
+      l.classList.toggle('on', on);
+      if (on) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current');
+    });
+    if (defiler) cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  nav.addEventListener('click', function (e) {
+    var l = e.target.closest('a');
+    if (!l) return;
+    e.preventDefault();
+    var id = l.getAttribute('href').slice(1);
+    try { history.replaceState(null, '', '#' + id); } catch (er) {}
+    montrer(id, window.innerWidth < 760);
+  });
+  montrer(location.hash.slice(1), false);
+  window.addEventListener('hashchange', function () { montrer(location.hash.slice(1), false); });
+})();

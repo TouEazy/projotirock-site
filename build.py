@@ -939,7 +939,7 @@ def build():
     nb_g = sum(len(c["morceaux"]) for c in compils)
     body = f"""<section class="band"><div class="wrap">
 <h1 class="ptitle">Les compils Projotirock <small>{len(compils)}</small></h1>
-<p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Lance toute la compil ou un morceau précis avec ▶, et retrouve la vidéo de chaque groupe sur sa « fiche ».</p>
+<p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Choisis une compil ci-dessous, puis lance-la en entier ou morceau par morceau avec ▶. La vidéo de chaque groupe est sur sa « fiche ».</p>
 <nav class="compnav">{"".join(f'<a href="#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="160" height="160" loading="lazy"><span>{esc(c["style"])}</span></a>' for c in compils)}</nav>
 {"".join(compil_html(c) for c in compils)}
 <aside class="compil-cta">
