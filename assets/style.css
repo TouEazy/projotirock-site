@@ -331,3 +331,17 @@ a.btn.soutien-btn:hover{background:var(--ink);color:var(--bg)}
 .home-hero .wrap{align-items:center}
 .hero-actions{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px;padding-top:20px;border-top:1px solid var(--line)}
 .hero-actions .hasard-row,.hero-actions .follow{margin:0}
+/* Accueil : bloc à droite du titre (chiffres, puis actions et réseaux) */
+.home-hero .wrap{align-items:stretch}
+.hero-side{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:4px 0 4px 32px;border-left:3px solid var(--ink)}
+.hero-side .figs{margin:0}
+.hero-side .hasard-row,.hero-side .follow{margin:0}
+.hero-side .follow{gap:10px 14px}
+.hero-side .social.big{gap:16px}
+@media (max-width:1100px){.hero-side{border-left:0;padding-left:0;flex:1 1 100%;border-top:1px solid var(--line);padding-top:20px}}
+.home-hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:center}
+.hero-side{gap:16px}
+.hero-side .follow{flex-direction:column;align-items:flex-start;gap:8px}
+.hero-side .follow .social.big{flex-wrap:wrap}
+.hero-side .follow-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+@media (max-width:1100px){.home-hero .wrap{grid-template-columns:minmax(0,1fr)}}
