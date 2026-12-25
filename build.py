@@ -637,7 +637,7 @@ def build():
 <p class="lead">{len(bands)} groupes français et francophones présentés sur la chaîne Projotirock, placés sur la carte d'après leur ville d'origine.</p></div>
 <div class="hero-side">
 <dl class="figs"><div><dt>Groupes</dt><dd>{len(bands)}</dd></div><div><dt>Villes</dt><dd>{len(by_city)}</dd></div><div><dt>Départements</dt><dd>{len({b["dep"][0] for b in bands if b["dep"]})}</dd></div></dl>
-<a class="chiffres-lien sous-figs" href="/chiffres/">Projotirock en chiffres →</a>
+<p class="sous-figs"><a class="hasard" href="/chiffres/">📊 Projotirock en chiffres</a></p>
 <div class="follow"><span>Suivre Projotirock</span><div class="follow-row">{reseaux_html("social big")}{soutien_html("soutien big")}</div></div>
 </div>
 </div></section>
