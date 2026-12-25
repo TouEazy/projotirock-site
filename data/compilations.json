@@ -1,0 +1,333 @@
+[
+ {
+  "slug": "punk",
+  "titre": "Compilation Projotirock : Punk",
+  "style": "Punk",
+  "bandcamp": "https://projotirock.bandcamp.com/album/compilation-projotirock-punk",
+  "album_id": 2038399779,
+  "pochette": "https://f4.bcbits.com/img/a2064640141_16.jpg",
+  "sortie": "2024-09-06",
+  "note": "",
+  "morceaux": [
+   {
+    "groupe": "Gunners",
+    "titre": "Baby get out",
+    "duree": 180
+   },
+   {
+    "groupe": "FDP",
+    "titre": "Dans le cul de Manu",
+    "duree": 226
+   },
+   {
+    "groupe": "Fast Lane",
+    "titre": "What i just need !",
+    "duree": 78
+   },
+   {
+    "groupe": "Nurses dead bodies",
+    "titre": "Freaks on parade",
+    "duree": 133
+   },
+   {
+    "groupe": "Kurt137!",
+    "titre": "Irresponsable",
+    "duree": 273
+   },
+   {
+    "groupe": "Patient Z",
+    "titre": "Les sacrifiés",
+    "duree": 275
+   },
+   {
+    "groupe": "Les rejetons de Quasimodo",
+    "titre": "Marcel",
+    "duree": 193
+   },
+   {
+    "groupe": "Lexa pas tout seul",
+    "titre": "Idiocratie (Feat Kaize)",
+    "duree": 240
+   },
+   {
+    "groupe": "Rancoeur",
+    "titre": "Délivrance",
+    "duree": 155
+   },
+   {
+    "groupe": "Shady fat kats",
+    "titre": "Too late",
+    "duree": 215
+   },
+   {
+    "groupe": "INPUT'es",
+    "titre": "Mélusine",
+    "duree": 135
+   },
+   {
+    "groupe": "Redfish Killer",
+    "titre": "TV Show",
+    "duree": 159
+   },
+   {
+    "groupe": "Rocco Glavio",
+    "titre": "Dépression",
+    "duree": 190
+   },
+   {
+    "groupe": "They might be punk",
+    "titre": "Boys not dead",
+    "duree": 157
+   },
+   {
+    "groupe": "Toxic waste",
+    "titre": "Sombre heros",
+    "duree": 136
+   },
+   {
+    "groupe": "Insert coins",
+    "titre": "A l'abordage",
+    "duree": 189
+   },
+   {
+    "groupe": "Toxxic TV",
+    "titre": "Everyday",
+    "duree": 158
+   },
+   {
+    "groupe": "SID",
+    "titre": "L'héritage",
+    "duree": 238
+   },
+   {
+    "groupe": "Pïotr",
+    "titre": "Foutez moi la paix",
+    "duree": 196
+   },
+   {
+    "groupe": "Bill the dog",
+    "titre": "Vie d'adulte",
+    "duree": 134
+   },
+   {
+    "groupe": "Whole world fuckaz",
+    "titre": "Jolly Roger",
+    "duree": 204
+   },
+   {
+    "groupe": "Blue tomorrow",
+    "titre": "Panic attack",
+    "duree": 264
+   },
+   {
+    "groupe": "Astroid",
+    "titre": "Les hommes modernes",
+    "duree": 117
+   },
+   {
+    "groupe": "Circle dudes",
+    "titre": "Losing everything",
+    "duree": 89
+   },
+   {
+    "groupe": "Roude boizh",
+    "titre": "La vie des pourries",
+    "duree": 317
+   }
+  ]
+ },
+ {
+  "slug": "rock-francais",
+  "titre": "Projotirock Compil Rock français",
+  "style": "Rock français",
+  "bandcamp": "https://projotirock.bandcamp.com/album/projotirock-compil-rock-fran-ais",
+  "album_id": 2786704115,
+  "pochette": "https://f4.bcbits.com/img/a2158321370_16.jpg",
+  "sortie": "2023-03-27",
+  "note": "Cette compilation a été possible grace aux personnes qui ont aidé financièrement via le Tipeee. Merci à eux !",
+  "morceaux": [
+   {
+    "groupe": "Manopa",
+    "titre": "Le siècle des metamorphoses",
+    "duree": 240
+   },
+   {
+    "groupe": "Arcadia",
+    "titre": "Destinations",
+    "duree": 224
+   },
+   {
+    "groupe": "Clara Venus",
+    "titre": "Boat people",
+    "duree": 392
+   },
+   {
+    "groupe": "Supertigre",
+    "titre": "Dictature et camping car",
+    "duree": 212
+   },
+   {
+    "groupe": "Eclipse",
+    "titre": "Le ciel",
+    "duree": 244
+   },
+   {
+    "groupe": "Denny Blaine",
+    "titre": "Covid",
+    "duree": 421
+   },
+   {
+    "groupe": "Né sous X",
+    "titre": "Sortir",
+    "duree": 177
+   },
+   {
+    "groupe": "Reps",
+    "titre": "Reps",
+    "duree": 232
+   },
+   {
+    "groupe": "Lucide",
+    "titre": "Arcane",
+    "duree": 228
+   },
+   {
+    "groupe": "Silence radio",
+    "titre": "O capitaine",
+    "duree": 296
+   },
+   {
+    "groupe": "Les boulenvrac",
+    "titre": "Péage",
+    "duree": 138
+   },
+   {
+    "groupe": "Crazy Jesse",
+    "titre": "Désolée",
+    "duree": 208
+   },
+   {
+    "groupe": "Solace supplice",
+    "titre": "Le tartuffe exemplaire",
+    "duree": 312
+   },
+   {
+    "groupe": "Anakarsis",
+    "titre": "Les litanies de Satan",
+    "duree": 285
+   },
+   {
+    "groupe": "Qamelto",
+    "titre": "Cogne",
+    "duree": 258
+   },
+   {
+    "groupe": "Kewene",
+    "titre": "Hautes fréquences",
+    "duree": 193
+   },
+   {
+    "groupe": "NSDX",
+    "titre": "Conforme",
+    "duree": 246
+   },
+   {
+    "groupe": "Sisco",
+    "titre": "Je suis né",
+    "duree": 253
+   }
+  ]
+ },
+ {
+  "slug": "metal-1",
+  "titre": "Projotirock Compil Metal 1",
+  "style": "Metal",
+  "bandcamp": "https://projotirock.bandcamp.com/album/projotirock-compil-metal-1",
+  "album_id": 3584151984,
+  "pochette": "https://f4.bcbits.com/img/a0451816343_16.jpg",
+  "sortie": "2021-09-20",
+  "note": "",
+  "morceaux": [
+   {
+    "groupe": "Black Infected Pussy",
+    "titre": "I need",
+    "duree": 248
+   },
+   {
+    "groupe": "Protogonos",
+    "titre": "Watch them burn",
+    "duree": 280
+   },
+   {
+    "groupe": "Ormagoden",
+    "titre": "Kill the weak",
+    "duree": 225
+   },
+   {
+    "groupe": "Reigan-do",
+    "titre": "Namida",
+    "duree": 225
+   },
+   {
+    "groupe": "Delirium city",
+    "titre": "5howtime",
+    "duree": 314
+   },
+   {
+    "groupe": "Orkhys",
+    "titre": "The devil and the impudent",
+    "duree": 302
+   },
+   {
+    "groupe": "Sadmarkyl",
+    "titre": "Supernova",
+    "duree": 342
+   },
+   {
+    "groupe": "Melt",
+    "titre": "Helion",
+    "duree": 306
+   },
+   {
+    "groupe": "Muddles",
+    "titre": "Human aptitude",
+    "duree": 244
+   },
+   {
+    "groupe": "Ever after",
+    "titre": "Lost control",
+    "duree": 440
+   },
+   {
+    "groupe": "Pathfinders",
+    "titre": "Evolution",
+    "duree": 210
+   },
+   {
+    "groupe": "Blowing dust",
+    "titre": "Guilty",
+    "duree": 224
+   },
+   {
+    "groupe": "Warside",
+    "titre": "History of violence",
+    "duree": 264
+   },
+   {
+    "groupe": "Dark revenges",
+    "titre": "Live or die",
+    "duree": 314
+   },
+   {
+    "groupe": "Heart attack genocide",
+    "titre": "Fever in my brain",
+    "duree": 260
+   },
+   {
+    "groupe": "Ethic near death",
+    "titre": "Here we are",
+    "duree": 300
+   }
+  ]
+ }
+]

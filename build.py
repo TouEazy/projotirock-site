@@ -481,7 +481,7 @@ def prepare():
 
 # ---------- Gabarits ----------
 
-NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/styles/", "Styles"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/lieux/", "Lieux"), ("/a-propos/", "À propos")]
+NAV = [("/", "Carte"), ("/groupes/", "Groupes"), ("/styles/", "Styles"), ("/villes/", "Villes"), ("/festivals/", "Festivals"), ("/lieux/", "Lieux"), ("/compilations/", "Compils"), ("/a-propos/", "À propos")]
 
 
 def base_url():
@@ -619,6 +619,31 @@ def build():
                     "La carte des groupes de rock, metal et punk français et francophones présentés sur la chaîne YouTube Projotirock.",
                     home, head, scripts))
 
+    # Compilations Bandcamp (data/compilations.json) : morceaux reliés aux fiches des groupes
+    compils = json.loads((ROOT / "data/compilations.json").read_text(encoding="utf-8")) if (ROOT / "data/compilations.json").exists() else []
+    def cle(n):  # « Nurse's dead bodies » = « Nurses dead bodies », « Les Boulenvrac » = « Boulenvrac »
+        return re.sub(r"^(les|the|la|le) ", "", norm(n)).replace(" ", "")
+    par_nom = {cle(b["nom"]): b for b in bands}
+    sur_compil = defaultdict(list)
+    (DIST / "assets/compils").mkdir(parents=True, exist_ok=True)
+    for c in compils:
+        # Pochettes copiées sur le site (aucune requête vers Bandcamp avant le clic) ; sinon lien direct.
+        for taille, suf in (("_16.jpg", ""), ("_7.jpg", "-160")):
+            try:
+                req = urllib.request.Request(c["pochette"].replace("_16.jpg", taille), headers={"User-Agent": "projotirock-site-builder"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    (DIST / f'assets/compils/{c["slug"]}{suf}.jpg').write_bytes(r.read())
+                c["img" + suf] = f'/assets/compils/{c["slug"]}{suf}.jpg'
+            except Exception:
+                c["img" + suf] = c["pochette"].replace("_16.jpg", taille)
+
+        for m in c["morceaux"]:
+            b = par_nom.get(cle(m["groupe"]))
+            m["fiche"] = b["slug"] if b else ""
+            if b:
+                sur_compil[b["slug"]].append(c)
+    print(f"Compilations : {len(compils)}, groupes reliés à une fiche : {sum(1 for c in compils for m in c['morceaux'] if m['fiche'])}/{sum(len(c['morceaux']) for c in compils)}")
+
     # Fiches groupes
     for b in bands:
         near = [o for o in by_city.get(b["ville"], []) if o is not b][:12]
@@ -635,6 +660,7 @@ def build():
 <dl class="facts"><div><dt>Ville</dt><dd>{ville_html}</dd></div><div><dt>Genre</dt><dd><i class="f {FAMCLS[b["famille"]]}"></i>{esc(b["genre"] or b["famille"])}</dd></div></dl>
 {statut}
 {f'<div class="chips links">{liens}</div>' if liens else ''}
+{"".join(f'<a class="oncompil" href="/compilations/#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="44" height="44" loading="lazy"><span>À écouter sur la<br><b>{esc(c["titre"])}</b></span></a>' for c in sur_compil.get(b["slug"], []))}
 {f'<h2 class="sec small">Aussi à {esc(b["ville"])}</h2><ul class="blist">{"".join(band_li(o) for o in near)}</ul>' if near else ''}
 </aside></div></section>"""
         desc = f'{b["nom"]}, groupe de {(b["genre"] or b["famille"]).lower()}{" de " + b["ville"] if b["ville"] else ""}, présenté sur Projotirock.'
@@ -870,6 +896,51 @@ def build():
                           body, '<link rel="stylesheet" href="/assets/leaflet/leaflet.css">',
                           '<script src="/assets/leaflet/leaflet.js"></script><script src="/assets/basemap.js"></script><script src="/assets/lieux.js"></script>'))
 
+    # Compilations
+    def mmss(t):
+        return f"{t // 60}:{t % 60:02d}"
+    def compil_html(c):
+        tot = sum(m["duree"] for m in c["morceaux"])
+        a, mo, j = c["sortie"].split("-")
+        rows = "".join(
+            f'<li><span class="n">{i}</span><span class="g">{f"""<a href="/groupes/{m["fiche"]}/">{esc(m["groupe"])}</a>""" if m["fiche"] else esc(m["groupe"])}</span>'
+            f'<span class="t">{esc(m["titre"])}</span><span class="d">{mmss(m["duree"])}</span></li>'
+            for i, m in enumerate(c["morceaux"], 1))
+        h = min(120 + 33 * len(c["morceaux"]), 560)
+        player = (f'https://bandcamp.com/EmbeddedPlayer/album={c["album_id"]}/size=large/bgcol=ffffff/linkcol=d42a1f/'
+                  f'artwork=none/tracklist=true/transparent=true/')
+        return f"""<article class="compil" id="{c["slug"]}">
+<div class="cv">
+<div class="cover"><img src="{esc(c["img"])}" alt="Pochette de la {esc(c["titre"])}" width="700" height="700" loading="lazy"></div>
+<button class="btn bc-play" data-src="{esc(player)}" data-h="{h}">▶ Écouter ici</button>
+<a class="btn alt" href="{esc(c["bandcamp"])}" target="_blank" rel="noopener">Télécharger à prix libre</a>
+</div>
+<div class="ci">
+<p class="kick"><i class="f {FAMCLS.get(c["style"], "autre")}"></i>{esc(c["style"])} · sortie le {j}/{mo}/{a}</p>
+<h2>{esc(c["titre"])}</h2>
+<p class="stats"><b>{len(c["morceaux"])}</b> groupes · <b>{tot // 3600 and f"{tot // 3600} h " or ""}{tot % 3600 // 60} min</b> de musique</p>
+{f'<p class="muted">{esc(c["note"])}</p>' if c["note"] else ""}
+<div class="bc-zone"></div>
+<ol class="tracks">{rows}</ol>
+</div></article>"""
+    nb_g = sum(len(c["morceaux"]) for c in compils)
+    body = f"""<section class="band"><div class="wrap">
+<h1 class="ptitle">Les compils Projotirock <small>{len(compils)}</small></h1>
+<p class="lead">{nb_g} groupes de la scène française réunis sur {len(compils)} compilations, à écouter ici ou à télécharger <b>à prix libre</b> sur Bandcamp : tu donnes ce que tu veux, même rien. Clique sur un nom de groupe pour retrouver sa fiche et sa vidéo sur la chaîne.</p>
+<nav class="compnav">{"".join(f'<a href="#{c["slug"]}"><img src="{esc(c["img-160"])}" alt="" width="160" height="160" loading="lazy"><span>{esc(c["style"])}</span></a>' for c in compils)}</nav>
+{"".join(compil_html(c) for c in compils)}
+<aside class="compil-cta">
+<h2>Soutenir la scène</h2>
+<p>Ces compils sont gratuites, mais chaque euro donné sur Bandcamp aide à en préparer de nouvelles. Le meilleur soutien reste d'aller écouter les groupes, de les suivre et d'acheter leurs disques ou leur merch en concert.</p>
+<p>Pour ne pas rater la prochaine compil :</p>{reseaux_html("social big")}
+<p><a class="btn" href="https://projotirock.bandcamp.com/follow_me" target="_blank" rel="noopener">Suivre Projotirock sur Bandcamp</a></p>
+</aside>
+</div></section>"""
+    if compils:
+        write("/compilations/", page("/compilations/", "Les compilations Projotirock",
+              f"{len(compils)} compilations rock, metal et punk de la scène française, {nb_g} groupes à écouter et télécharger à prix libre.",
+              body, scripts='<script src="/assets/compils.js"></script>'))
+
     # À propos
     form = CFG.get("formulaire_proposer_groupe", "").strip()
     propose = (f'<p><a class="btn" href="{esc(form)}" rel="noopener">Proposer un groupe</a></p>' if form else
@@ -896,7 +967,7 @@ def build():
 <h1 class="ptitle">Mentions légales</h1>
 <h2>Éditeur</h2><p>{ed}<br>Contact : {ct}</p>
 <h2>Hébergement</h2><p>{esc(CFG["hebergeur"])}</p>
-<h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. Le site lui-même ne dépose aucun cookie.</p>
+<h2>Vidéos et cookies</h2><p>Les vidéos sont hébergées par YouTube. Elles ne sont chargées qu'au clic, en mode « confidentialité renforcée » (youtube-nocookie.com) : aucun cookie YouTube n'est déposé tant que tu ne lances pas une vidéo. De même, le lecteur Bandcamp de la page Compils ne se charge que lorsque tu cliques sur « Écouter ici ». Le site lui-même ne dépose aucun cookie.</p>
 <h2>Mesure d'audience</h2><p>Le site compte ses visites avec <a href="https://www.goatcounter.com/" rel="noopener">GoatCounter</a>, un outil libre et respectueux de la vie privée : aucun cookie, aucun suivi d'une page ou d'un site à l'autre, aucune donnée personnelle conservée. Seules des statistiques anonymes sont enregistrées (pages vues, site de provenance, pays, type d'appareil). Elles servent uniquement à savoir quelles pages intéressent les visiteurs.</p>
 <h2>Fond de carte</h2><p>Contours des départements : IGN / INSEE, Licence Ouverte (via france-geojson). Pays : Natural Earth, domaine public.</p>
 <h2>Droits</h2><p>Les noms, visuels et musiques des groupes appartiennent à leurs auteurs. Un groupe qui souhaite modifier ou retirer sa fiche peut le demander via la page <a href="/a-propos/">À propos</a>.</p>
@@ -913,7 +984,7 @@ def build():
     (DIST / "404.html").write_text(page("/404", "Page introuvable", "Page introuvable.",
         '<section class="band"><div class="wrap prose"><h1 class="ptitle">Larsen !</h1><p class="lead">Cette page n\'existe pas, ou plus.</p><p><a class="btn" href="/">Retour à la carte</a></p></div></section>'), encoding="utf-8")
     if base_url():
-        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + sous_urls + ["/villes/", "/festivals/", "/lieux/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
+        urls = ["/", "/groupes/", "/styles/"] + [f"/styles/{v}/" for v in STYLE_SLUG.values()] + sous_urls + ["/villes/", "/festivals/", "/lieux/", "/compilations/", "/a-propos/"] + [f'/groupes/{b["slug"]}/' for b in bands] + [f"/villes/{s}/" for s in city_slug.values()]
         (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                           + "\n".join(f"<url><loc>{base_url()}{u}</loc></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
         (DIST / "robots.txt").write_text(f"User-agent: *\nDisallow: /rapport/\nSitemap: {base_url()}/sitemap.xml\n", encoding="utf-8")
